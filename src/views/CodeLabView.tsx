@@ -6,7 +6,7 @@ import type { Citation } from '../ai/engine';
 import type { ToolCallInfo } from '../store/db';
 import { useStore } from '../store/appStore';
 import { ask, isRemote } from '../lib/ask';
-import { EVENTS, on } from '../lib/bus';
+import { EVENTS, on, queuePrompt } from '../lib/bus';
 import { Icon } from '../components/Icons';
 import { Markdown } from '../components/Markdown';
 
@@ -396,13 +396,28 @@ export function CodeLabView(): JSX.Element {
               ) : null}
               <span style={{ flex: 1 }} />
               {result ? (
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => void navigator.clipboard?.writeText(result.markdown).catch(() => undefined)}
-                >
-                  <Icon name="copy" size={13} /> Copy
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    title="Open in chat for follow-up discussion"
+                    onClick={() => {
+                      queuePrompt(
+                        `Here is my ${result.title.toLowerCase()} from Code Lab for the snippet:\n\n\`\`\`${lang}\n${code}\n\`\`\`\n\n**${result.title}**:\n\n${result.markdown}\n\nLet's discuss this code and explore further improvements.`
+                      );
+                      store.newConversation(`Code Lab: ${result.title}`);
+                    }}
+                  >
+                    <Icon name="chat" size={13} /> Discuss in chat
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => void navigator.clipboard?.writeText(result.markdown).catch(() => undefined)}
+                  >
+                    <Icon name="copy" size={13} /> Copy
+                  </button>
+                </>
               ) : null}
             </div>
             <div className="card-pad">

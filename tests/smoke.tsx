@@ -151,6 +151,7 @@ async function main(): Promise<void> {
   await settle(700);
   check('static analysis produced output', /Static analysis/.test(text('.card-title')));
   check('analysis output is non-trivial', (q('.card-pad .markdown')?.textContent ?? '').length > 80);
+  check('Code Lab has Discuss in chat button', qa('.card-head button').some((b) => /Discuss in chat/i.test(b.textContent ?? '')));
   const mdSample = '```typescript\nconst answer: number = 42;\n```';
   const mdHtml = require('../src/ai/markdown').renderMarkdown(mdSample);
   check('markdown codeblock has Code Lab action button', mdHtml.includes('data-codelab'));
