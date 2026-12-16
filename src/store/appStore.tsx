@@ -16,6 +16,7 @@ import {
   bootstrapKnowledge, generate, installPack, setKnowledgePack, ENGINE_MODEL_ID,
   type EngineEvent, type EnginePhase, type Citation, type ChatTurn,
 } from '../ai/engine';
+import { getPersona } from '../ai/personas';
 import { streamProvider, buildSystemPrompt, DEFAULT_CONFIG, type ProviderConfig, type ProviderEvent, type ProviderMessage } from '../ai/providers';
 import { store as vectorStore } from '../ai/vectorStore';
 import { embed } from '../ai/embeddings';
@@ -74,6 +75,7 @@ interface StoreValue {
   dismissToast: (id: string) => void;
   wipe: () => Promise<void>;
   exportConversation: (id: string, format: 'md' | 'json' | 'html') => string;
+  setConversationPersona: (convId: string, personaId: string) => void;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -536,6 +538,8 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
         groundWithRetrieval: cfg.provider.groundWithRetrieval,
       };
 
+      const targetConv = conversations.find((c) => c.id === convId);
+      const persona = getPersona(targetConv?.persona);
       const useProvider = provider.kind !== 'offline' && Boolean(provider.model);
       const t0 = performance.now();
       let finalText = '';
@@ -574,8 +578,9 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
             );
           }
 
+          const fullSys = persona.systemModifier ? `${provider.systemPrompt}\n\n${persona.systemModifier}` : provider.systemPrompt;
           const messages: ProviderMessage[] = [
-            { role: 'system', content: buildSystemPrompt(provider.systemPrompt, context) },
+            { role: 'system', content: buildSystemPrompt(fullSys, context) },
             ...historyBefore,
             { role: 'user', content: userText },
           ];
@@ -630,6 +635,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
             useDocuments: cfg.engine.useDocuments,
             useKnowledge: cfg.engine.useKnowledge,
             streamDelay: cfg.engine.streamSpeed,
+            persona: targetConv?.persona,
             signal: abortRef.current,
             onEvent: (ev: EngineEvent) => {
               switch (ev.type) {
@@ -868,6 +874,15 @@ ${turns}
     [conversations],
   );
 
+  const setConversationPersona = useCallback(
+    (convId: string, personaId: string) => {
+      patchConversation(convId, (c) => ({ ...c, persona: personaId }));
+      const p = getPersona(personaId);
+      toast('ok', `Persona: ${p.name}`, p.tagline);
+    },
+    [patchConversation, toast],
+  );
+
   const wipe = useCallback(async () => {
     await wipeEverything();
     vectorStore.clear(['document', 'note']);
@@ -916,6 +931,7 @@ ${turns}
     toast,
     dismissToast,
     exportConversation,
+    setConversationPersona,
     wipe,
   };
 

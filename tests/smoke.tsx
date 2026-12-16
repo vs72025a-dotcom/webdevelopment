@@ -116,6 +116,14 @@ async function main(): Promise<void> {
   check('statusbar counted the conversation', /1 chats/.test(text('.statusbar')));
   const branchBtn = qa('.msg-actions button').find((b) => /branch/i.test(b.getAttribute('title') ?? '')) as HTMLElement | null;
   check('branch conversation button present', !!branchBtn);
+  check('persona selector rendered', qa('.persona-chip').length >= 5);
+  const archChip = qa('.persona-chip').find((c) => /Architect/i.test(c.textContent ?? ''));
+  check('architect persona chip available', !!archChip);
+  if (archChip) {
+    click(archChip);
+    await settle(50);
+    check('architect persona selected', archChip.getAttribute('data-active') === 'true');
+  }
   if (branchBtn) {
     click(branchBtn);
     await settle(400);
@@ -141,6 +149,13 @@ async function main(): Promise<void> {
   await typeInto(q('.wrap-wide input[placeholder^="e.g."]')!, 'quantisation');
   await settle(500);
   check('retrieval tester returned hits', qa('.doc-row').length >= 1 || /No passage/.test(text('.empty strong')));
+  const graphTab = qa('.chip').find((c) => /Semantic Graph/i.test(c.textContent ?? ''));
+  check('semantic graph toggle present', !!graphTab);
+  if (graphTab) {
+    click(graphTab);
+    await settle(100);
+    check('knowledge graph canvas rendered', !!q('.kg-shell canvas'));
+  }
 
   click(tabs[2]);
   await settle(220);

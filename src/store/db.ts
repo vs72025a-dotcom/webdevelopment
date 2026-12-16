@@ -49,6 +49,7 @@ export interface Conversation {
   messages: Message[];
   pinned?: boolean;
   summary?: string;
+  persona?: string;
 }
 
 export interface DocChunk {

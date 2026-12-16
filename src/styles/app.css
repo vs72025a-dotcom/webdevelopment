@@ -1976,3 +1976,58 @@ sup.cite {
     text-decoration: underline !important;
   }
 }
+
+
+/* ───────────────────────────── cognitive personas ───────────────────────────── */
+.persona-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--surface);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 11.5px;
+  overflow-x: auto;
+  white-space: nowrap;
+  flex: none;
+  z-index: 5;
+}
+.persona-label {
+  color: var(--text-faint);
+  font-weight: 550;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 10px;
+  flex: none;
+}
+.persona-chips {
+  display: flex;
+  gap: 5px;
+  flex: none;
+}
+.persona-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease);
+}
+.persona-chip:hover {
+  background: var(--surface-3);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+.persona-chip[data-active='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}

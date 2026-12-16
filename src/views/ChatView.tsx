@@ -7,6 +7,7 @@ import { MessageItem } from '../components/MessageItem';
 import { Markdown } from '../components/Markdown';
 import { useSpeech } from '../lib/speech';
 import { emit, EVENTS, takePrompt } from '../lib/bus';
+import { PERSONAS } from '../ai/personas';
 
 /**
  * Chat — the primary surface.
@@ -251,6 +252,29 @@ export function ChatView(): JSX.Element {
 
   return (
     <div className="view">
+      <div className="persona-bar">
+        <span className="persona-label">Cognitive Persona:</span>
+        <div className="persona-chips">
+          {PERSONAS.map((p) => {
+            const selected = (active?.persona || 'aurora') === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                className="persona-chip"
+                data-active={selected}
+                onClick={() => {
+                  if (active) store.setConversationPersona(active.id, p.id);
+                }}
+                title={p.description}
+              >
+                <Icon name={p.icon} size={12} />
+                <span>{p.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <div className="scroll" ref={scrollRef}>
         {messages.length === 0 ? (
           <Hero onPick={(p) => void store.send(p)} docs={documents.length} chunks={indexStats.chunks} />

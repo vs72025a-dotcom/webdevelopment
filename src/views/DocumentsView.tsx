@@ -7,6 +7,7 @@ import { useStore } from '../store/appStore';
 import type { DocRecord } from '../store/db';
 import { EVENTS, on, queuePrompt } from '../lib/bus';
 import { Icon } from '../components/Icons';
+import { KnowledgeGraph } from '../components/KnowledgeGraph';
 import { Markdown } from '../components/Markdown';
 
 /**
@@ -55,6 +56,7 @@ export function DocumentsView(): JSX.Element {
   const [hits, setHits] = useState<Hit[]>([]);
   const [searching, setSearching] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'graph'>('list');
   const [noteTitle, setNoteTitle] = useState('');
   const [noteBody, setNoteBody] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -315,11 +317,36 @@ export function DocumentsView(): JSX.Element {
               <Icon name="doc" size={15} className="ico" />
               <span className="card-title">Indexed sources</span>
               <span className="badge" data-tone="info">{documents.length}</span>
+              <div className="row" style={{ gap: 4, marginLeft: 10 }}>
+                <button
+                  type="button"
+                  className="chip"
+                  data-on={viewMode === 'list'}
+                  onClick={() => setViewMode('list')}
+                  style={{ fontSize: 11 }}
+                >
+                  List
+                </button>
+                <button
+                  type="button"
+                  className="chip"
+                  data-on={viewMode === 'graph'}
+                  onClick={() => setViewMode('graph')}
+                  style={{ fontSize: 11 }}
+                >
+                  Semantic Graph
+                </button>
+              </div>
               <span style={{ flex: 1 }} />
               <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-faint)' }}>
                 stored in IndexedDB · embeddings persisted, never recomputed on reload
               </span>
             </div>
+            {viewMode === 'graph' ? (
+              <div style={{ padding: '0 16px 16px' }}>
+                <KnowledgeGraph />
+              </div>
+            ) : (
             <div className="card-pad">
               {documents.length === 0 ? (
                 <div className="empty">
@@ -414,6 +441,7 @@ export function DocumentsView(): JSX.Element {
                 })
               )}
             </div>
+            )}
           </div>
 
           <div className="callout" data-tone="ok" style={{ marginTop: 14 }}>

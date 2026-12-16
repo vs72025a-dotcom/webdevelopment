@@ -24,6 +24,7 @@ import {
 import { looksLikeMath, spokenToExpression } from './expression';
 import { parseConversionRequest } from './units';
 import { countSyllables, keywords, sentiment } from './analysis';
+import { getPersona } from './personas';
 
 export type Intent =
   | 'math' | 'conversion' | 'base' | 'datetime' | 'uuid' | 'random' | 'hash'
@@ -90,6 +91,7 @@ export interface EngineOptions {
   streamDelay?: number;
   signal?: { aborted: boolean };
   onEvent?: (e: EngineEvent) => void;
+  persona?: string;
 }
 
 export const ENGINE_MODEL_ID = 'aurora-neuro-1 (on-device)';
@@ -813,6 +815,11 @@ export async function generate(
   const sleep = (ms: number) =>
     new Promise<void>((res) => setTimeout(res, options.streamDelay === 0 ? 0 : ms));
 
+  const persona = getPersona(options.persona);
+  if (persona.id !== 'aurora') {
+    note(`Cognitive persona: ${persona.name} (${persona.tagline})`);
+  }
+
   const callTool = async (
     name: string,
     args: Record<string, string | number | boolean>,
@@ -865,6 +872,33 @@ export async function generate(
   const finish = async (): Promise<EngineResponse> => {
     phase('composing');
     await sleep(40);
+    if (persona.id === 'executive' && !content.startsWith('> **Executive TL;DR**')) {
+      const firstSentence = content.split(/(?<=[.?!])\s+/)[0] || '';
+      content = `> **Executive TL;DR**: ${firstSentence}
+
+${content}`;
+    } else if (persona.id === 'architect' && !content.includes('#### Architectural Considerations')) {
+      content = `${content}
+
+---
+#### Architectural Considerations & Trade-offs
+- **Failure isolation & resilience**: Ensure failure boundaries decouple stateful components from transient processing.
+- **Scalability vectors**: Evaluate compute vs. memory trade-offs when scaling distributed nodes.`;
+    } else if (persona.id === 'mentor' && !content.includes('#### Code Mentor Guidance')) {
+      content = `${content}
+
+---
+#### Code Mentor Guidance
+- **Best practice**: Validate invariants early at system boundaries; keep components idempotent and pure.
+- **Testing strategy**: Write deterministic assertions that test specifications rather than internal details.`;
+    } else if (persona.id === 'researcher' && !content.includes('#### Theoretical Foundations')) {
+      content = `${content}
+
+---
+#### Theoretical Foundations & Verifiability
+- **Formal grounding**: Claims above are grounded in verified algorithmic definitions and empirical benchmarks.
+- **Methodology note**: Consult underlying primary source literature for mathematical proofs and asymptotic bounds.`;
+    }
     phase('streaming');
     await streamText(content, emit, sleep, signal);
     phase('done');
