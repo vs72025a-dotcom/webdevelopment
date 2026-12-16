@@ -60,8 +60,13 @@ Nothing is mocked. `src/ai/` is the whole brain:
   syllable-based readability.
 - **`knowledge.ts`** — 53 hand-written core entries covering AI, this app, engineering practice and
   science; indexed at boot as retrievable, citable sources.
-- **`pack.ts`** — the extended pack: 58 more entries across machine-learning systems, the web
-  platform, security, distributed data, science and practical life. Indexed on top of the core
+- **`pack.ts`** — the extended pack: 80 entries across cutting-edge machine learning, distributed
+  systems, security, quantum physics, biotechnology, aerospace, and mathematics (133 topics total
+  with core). Covers mixture-of-experts (MoE), speculative decoding, KV cache optimization,
+  agentic reasoning, test-time compute, Raft/Paxos consensus, eBPF, zero-knowledge proofs (ZKPs),
+  post-quantum cryptography (ML-KEM/ML-DSA), nuclear fusion, AlphaFold protein folding, mRNA
+  therapeutics, orbital mechanics, James Webb Space Telescope cosmology, cellular senescence,
+  brain-computer interfaces, and Shannon information theory. Indexed on top of the core
   corpus and switchable from Settings. Measured end to end on a 100-question set (top citation
   lands on the right entry, counting either corpus when a topic exists in both): questions only the
   pack can answer go from **22.8 % → 94.7 %**, core questions move **95.3 % → 93.0 %**, ungrounded
