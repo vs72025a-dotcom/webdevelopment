@@ -130,6 +130,17 @@ async function main(): Promise<void> {
     check('branched conversation created', /2 chats/.test(text('.statusbar')));
   }
 
+  process.stdout.write('\nAI Long-Term Memory\n');
+  await typeInto(q('.composer-text')!, 'Remember that my preferred stack is Rust and WebAssembly');
+  click(q('.send-btn'));
+  await settle(1500);
+  const memAnswer = qa('.msg[data-role="assistant"] .bubble').pop()?.textContent ?? '';
+  check('memory committed by assistant', /memory/i.test(memAnswer));
+  const idbMem = require('../src/store/db');
+  const savedMems = await idbMem.db.getAll(idbMem.STORE.memories);
+  check('memory persisted to IndexedDB store', savedMems.length >= 1);
+  check('speech waveform styling shipped in CSS', fs.readFileSync('src/styles/app.css', 'utf8').includes('.speech-wave'));
+
   process.stdout.write('\nRetrieval + citations\n');
   await typeInto(q('.composer-text')!, 'How does retrieval-augmented generation reduce hallucination?');
   click(q('.send-btn'));

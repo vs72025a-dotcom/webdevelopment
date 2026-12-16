@@ -30,7 +30,7 @@ export type Intent =
   | 'math' | 'conversion' | 'base' | 'datetime' | 'uuid' | 'random' | 'hash'
   | 'regex' | 'json' | 'color' | 'summarize' | 'sentiment' | 'analyse'
   | 'code' | 'capability' | 'greeting' | 'creative' | 'doc_qa' | 'knowledge'
-  | 'clarify' | 'conversation';
+  | 'clarify' | 'conversation' | 'memory';
 
 export type EnginePhase =
   | 'understanding' | 'routing' | 'retrieving' | 'reasoning' | 'composing' | 'streaming' | 'done';
@@ -54,7 +54,7 @@ export interface ToolCallRecord {
 }
 
 export interface EngineEvent {
-  type: 'phase' | 'plan' | 'tool_start' | 'tool_end' | 'citation' | 'token' | 'thought' | 'done' | 'error';
+  type: 'phase' | 'plan' | 'tool_start' | 'tool_end' | 'citation' | 'token' | 'thought' | 'done' | 'error' | 'memory_saved' | 'memory_cleared';
   phase?: EnginePhase;
   text?: string;
   call?: ToolCallRecord;
@@ -92,6 +92,7 @@ export interface EngineOptions {
   signal?: { aborted: boolean };
   onEvent?: (e: EngineEvent) => void;
   persona?: string;
+  memories?: Array<{ id: string; text: string; category: string }>;
 }
 
 export const ENGINE_MODEL_ID = 'aurora-neuro-1 (on-device)';
@@ -257,6 +258,14 @@ export function classifyIntent(input: string, ctx: ClassifyContext): {
 
   for (const p of PATTERNS) {
     if (p.re.test(text)) bump(p.intent, p.weight, `pattern ${p.re.source.slice(0, 28)}`);
+  }
+
+  if (
+    /^(?:remember that|note that|please remember|don't forget that|keep in mind that)\s+/i.test(text) ||
+    /^(?:what do you (?:know|remember) about me|list (?:your|my) memories|show (?:your|my) memories)/i.test(text) ||
+    /^(?:forget everything|clear your memories|wipe memories)/i.test(text)
+  ) {
+    bump('memory', 3.5, 'memory directive');
   }
 
   if (CODE_FENCE.test(text)) bump('code', 2.6, 'contains a code fence');
@@ -921,6 +930,41 @@ ${content}`;
   };
 
   switch (intent) {
+    case 'memory': {
+      phase('reasoning');
+      if (/^(?:what do you (?:know|remember) about me|list (?:your|my) memories|show (?:your|my) memories)/i.test(query)) {
+        const mems = options.memories ?? [];
+        if (mems.length) {
+          content = [
+            '### Persistent AI Long-Term Memories',
+            '',
+            'Here is what I have committed to memory across our sessions in this browser:',
+            '',
+            ...mems.map((m, i) => `${i + 1}. **[${m.category}]** ${m.text}`),
+            '',
+            '_You can review or delete these facts anytime in **Settings → AI Memory Bank**._',
+          ].join('\n');
+        } else {
+          content = "I don't have any long-term memories saved yet. You can teach me facts or preferences anytime by saying *\"Remember that I prefer TypeScript\"* or *\"Note that my project is called Aurora\"*!";
+        }
+      } else if (/^(?:forget everything|clear your memories|wipe memories)/i.test(query)) {
+        emit({ type: 'memory_cleared' });
+        content = 'I have erased all long-term memories from this browser. All learned user facts have been reset.';
+      } else {
+        const match = query.match(/^(?:remember that|note that|please remember|don't forget that|keep in mind that)\s+(.+)/i);
+        const fact = match ? match[1].trim().replace(/[.!?]+$/, '') : query;
+        note(`Committed long-term memory: "${fact}"`);
+        emit({ type: 'memory_saved', text: fact });
+        content = [
+          '**Memory Committed to Long-Term Storage**',
+          '',
+          `> *"${fact}"*`,
+          '',
+          'I have recorded this in my on-device memory bank and will keep it in mind across all our conversations. You can view or manage all stored facts in **Settings → AI Memory Bank**.',
+        ].join('\n');
+      }
+      return finish();
+    }
     case 'greeting': {
       const hour = new Date().getHours();
       const tod = hour < 5 ? 'still up' : hour < 12 ? 'good morning' : hour < 18 ? 'good afternoon' : 'good evening';
@@ -1301,6 +1345,7 @@ function planFor(intent: Intent, query: string): string[] {
     case 'doc_qa': return [...base, 'Embed the query', 'Hybrid retrieval over your documents', 'Rank and de-duplicate', 'Compose with citations'];
     case 'knowledge': return [...base, 'Embed and expand the query', 'Hybrid retrieval over the corpus', 'Pick the best sentence per passage', 'Compose with citations'];
     case 'creative': return [...base, 'Seed a deterministic PRNG from the topic', 'Compose within the requested form', 'Verify constraints (e.g. syllables)'];
+    case 'memory': return [...base, 'Identify memory directive', 'Process on-device persistent memory store', 'Synthesize confirmation'];
     default: return [...base, 'Select the matching tool', 'Execute', 'Format the result'];
   }
 }

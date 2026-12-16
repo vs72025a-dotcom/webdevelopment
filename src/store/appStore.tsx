@@ -25,7 +25,7 @@ import { estimateTokens } from '../ai/tokenizer';
 import { setActivity, pushActivity } from '../theme/themes';
 import {
   db, STORE, uid, lsGet, lsSet, toToolCallInfo,
-  type Conversation, type Message, type Settings, type DocRecord, type ToolCallInfo,
+  type Conversation, type Message, type Settings, type DocRecord, type ToolCallInfo, type MemoryRecord,
   DEFAULT_SETTINGS, wipeEverything,
 } from './db';
 
@@ -76,6 +76,10 @@ interface StoreValue {
   wipe: () => Promise<void>;
   exportConversation: (id: string, format: 'md' | 'json' | 'html') => string;
   setConversationPersona: (convId: string, personaId: string) => void;
+  memories: MemoryRecord[];
+  addMemory: (text: string, category?: MemoryRecord['category']) => Promise<void>;
+  removeMemory: (id: string) => Promise<void>;
+  clearMemories: () => Promise<void>;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -138,6 +142,13 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [documents, setDocuments] = useState<DocRecord[]>([]);
+  const [memories, setMemories] = useState<MemoryRecord[]>([]);
+
+  useEffect(() => {
+    void db.getAll<MemoryRecord>(STORE.memories).then((m) => {
+      if (Array.isArray(m)) setMemories(m.sort((a, b) => b.createdAt - a.createdAt));
+    });
+  }, []);
   const [settings, setSettings] = useState<Settings>(() => ({
     ...DEFAULT_SETTINGS,
     ...lsGet<Partial<Settings>>('am.settings', {}),
@@ -636,6 +647,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
             useKnowledge: cfg.engine.useKnowledge,
             streamDelay: cfg.engine.streamSpeed,
             persona: targetConv?.persona,
+            memories,
             signal: abortRef.current,
             onEvent: (ev: EngineEvent) => {
               switch (ev.type) {
@@ -667,6 +679,12 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
                     citations.push(ev.citation);
                     patchMessage(convId, assistantId, (m) => ({ ...m, citations: [...citations] }));
                   }
+                  break;
+                case 'memory_saved':
+                  if (ev.text) void addMemory(ev.text, 'general');
+                  break;
+                case 'memory_cleared':
+                  void clearMemories();
                   break;
                 case 'token':
                   finalText += ev.text ?? '';
@@ -883,7 +901,37 @@ ${turns}
     [patchConversation, toast],
   );
 
+  const addMemory = useCallback(
+    async (text: string, category: MemoryRecord['category'] = 'general') => {
+      const clean = text.trim();
+      if (!clean) return;
+      const rec: MemoryRecord = {
+        id: uid('mem'),
+        text: clean,
+        category,
+        createdAt: Date.now(),
+      };
+      setMemories((prev) => [rec, ...prev.filter((m) => m.text.toLowerCase() !== clean.toLowerCase())]);
+      await db.put(STORE.memories, rec);
+      toast('ok', 'Learned new memory', rec.text);
+    },
+    [toast],
+  );
+
+  const removeMemory = useCallback(async (id: string) => {
+    setMemories((prev) => prev.filter((m) => m.id !== id));
+    await db.delete(STORE.memories, id);
+  }, []);
+
+  const clearMemories = useCallback(async () => {
+    setMemories([]);
+    await db.clear(STORE.memories);
+    toast('info', 'Memories cleared', 'All learned facts have been forgotten.');
+  }, [toast]);
+
   const wipe = useCallback(async () => {
+    await db.clear(STORE.memories);
+    setMemories([]);
     await wipeEverything();
     vectorStore.clear(['document', 'note']);
     setConversations([]);
@@ -932,6 +980,10 @@ ${turns}
     dismissToast,
     exportConversation,
     setConversationPersona,
+    memories,
+    addMemory,
+    removeMemory,
+    clearMemories,
     wipe,
   };
 

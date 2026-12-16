@@ -2031,3 +2031,28 @@ sup.cite {
   color: var(--accent);
   font-weight: 600;
 }
+
+
+/* ───────────────────────────── speech waveform ───────────────────────────── */
+.speech-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+  margin-left: 4px;
+}
+.speech-wave i {
+  display: block;
+  width: 2px;
+  background: currentColor;
+  border-radius: 1px;
+  animation: speech-bar 700ms ease-in-out infinite alternate;
+}
+.speech-wave i:nth-child(1) { height: 4px; animation-delay: 0ms; }
+.speech-wave i:nth-child(2) { height: 11px; animation-delay: 140ms; }
+.speech-wave i:nth-child(3) { height: 7px; animation-delay: 280ms; }
+.speech-wave i:nth-child(4) { height: 12px; animation-delay: 420ms; }
+@keyframes speech-bar {
+  0% { transform: scaleY(0.25); opacity: 0.5; }
+  100% { transform: scaleY(1.15); opacity: 1; }
+}

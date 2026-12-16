@@ -76,6 +76,13 @@ export interface ArtworkRecord {
   createdAt: number;
 }
 
+export interface MemoryRecord {
+  id: string;
+  text: string;
+  category: 'preference' | 'fact' | 'project' | 'general';
+  createdAt: number;
+}
+
 export interface Settings {
   theme: string;
   accent: string;
@@ -133,12 +140,13 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 const DB_NAME = 'aurora-mind';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORES = {
   conversations: 'conversations',
   documents: 'documents',
   settings: 'settings',
   artworks: 'artworks',
+  memories: 'memories',
 } as const;
 
 let dbPromise: Promise<IDBDatabase> | null = null;

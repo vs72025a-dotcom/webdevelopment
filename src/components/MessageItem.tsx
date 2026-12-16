@@ -329,8 +329,14 @@ export const MessageItem = memo(function MessageItem({
                 className="btn btn-ghost btn-sm"
                 onClick={() => onSpeak(message.content)}
                 title={speaking ? 'Stop reading aloud' : 'Read aloud'}
+                style={speaking ? { color: 'var(--accent)', background: 'var(--accent-soft)' } : undefined}
               >
-                <Icon name="volume" size={13} />
+                <Icon name={speaking ? 'stop' : 'volume'} size={13} />
+                {speaking ? (
+                  <span className="speech-wave" aria-label="Speaking">
+                    <i /><i /><i /><i />
+                  </span>
+                ) : null}
               </button>
             ) : null}
             {!isUser && !live ? (

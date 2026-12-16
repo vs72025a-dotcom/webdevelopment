@@ -112,6 +112,18 @@ export function CommandPalette(): JSX.Element | null {
         },
       },
       {
+        id: 'memory',
+        group: 'Observability',
+        title: 'AI Long-Term Memory Bank',
+        hint: 'View and manage learned user facts & preferences',
+        icon: 'brain',
+        keywords: 'memory facts learned preference recall brain remember persistent',
+        run: () => {
+          store.setView('settings');
+          window.setTimeout(() => emit(EVENTS.settingsSection, 'memory'), 60);
+        },
+      },
+      {
         id: 'vector-bench',
         group: 'Observability',
         title: 'Run vector search benchmark',

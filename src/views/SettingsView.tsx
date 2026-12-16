@@ -237,6 +237,7 @@ export function SettingsView(): JSX.Element {
 
   const importRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
+  const [newMemText, setNewMemText] = useState('');
 
   /**
    * Read an exported library back in. Exports strip chunk embeddings but keep
@@ -887,6 +888,93 @@ export function SettingsView(): JSX.Element {
                 ))}
               </div>
             </div>
+          </Section>
+
+          {/* ── AI Memory Bank ── */}
+          <Section
+            id="memory"
+            title="AI Memory Bank"
+            icon="brain"
+            sub="learned user facts and preferences remembered across sessions"
+          >
+            <p style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 12, lineHeight: 1.5 }}>
+              The assistant learns your preferences, tech stack, and facts as you converse. Memories are stored locally
+              in IndexedDB and injected into reasoning context so the AI stays personalized to you.
+            </p>
+
+            <div className="row" style={{ gap: 8, marginBottom: 12 }}>
+              <input
+                className="input"
+                style={{ flex: 1 }}
+                placeholder="Teach a fact, e.g. “Prefers concise code in Rust”…"
+                value={newMemText}
+                onChange={(e) => setNewMemText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && newMemText.trim()) {
+                    void store.addMemory(newMemText.trim(), 'preference');
+                    setNewMemText('');
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                disabled={!newMemText.trim()}
+                onClick={() => {
+                  if (newMemText.trim()) {
+                    void store.addMemory(newMemText.trim(), 'preference');
+                    setNewMemText('');
+                  }
+                }}
+              >
+                <Icon name="plus" size={13} /> Learn fact
+              </button>
+            </div>
+
+            {store.memories.length === 0 ? (
+              <div className="empty" style={{ padding: '24px 16px' }}>
+                <Icon name="brain" className="ico" />
+                <strong>No memories stored yet</strong>
+                <p>
+                  Tell the assistant in Chat: <em>“Remember that I prefer TypeScript”</em> or use the input above to teach it a preference.
+                </p>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {store.memories.map((m) => (
+                  <div
+                    key={m.id}
+                    className="row"
+                    style={{
+                      justifyContent: 'space-between',
+                      padding: '8px 12px',
+                      borderRadius: 'var(--radius-sm)',
+                      background: 'var(--surface-2)',
+                      border: '1px solid var(--border)',
+                    }}
+                  >
+                    <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+                      <span className="badge" data-tone="info">{m.category}</span>
+                      <span style={{ fontSize: 12 }}>{m.text}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-icon"
+                      style={{ width: 24, height: 24 }}
+                      title="Forget this memory"
+                      onClick={() => void store.removeMemory(m.id)}
+                    >
+                      <Icon name="trash" size={12} />
+                    </button>
+                  </div>
+                ))}
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => void store.clearMemories()}>
+                    <Icon name="trash" size={13} /> Erase all memories
+                  </button>
+                </div>
+              </div>
+            )}
           </Section>
 
           {/* ── provider ── */}
