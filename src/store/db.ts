@@ -37,6 +37,8 @@ export interface Message {
   grounded?: boolean;
   error?: string;
   streaming?: boolean;
+  inquiries?: string[];
+  deepThinking?: boolean;
   /** Set while the engine is still emitting tokens. */
   pending?: boolean;
 }

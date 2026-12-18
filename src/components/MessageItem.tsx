@@ -63,6 +63,7 @@ export interface MessageItemProps {
   speaking: boolean;
   onCiteJump: (c: Citation) => void;
   onFork?: (id: string) => void;
+  onInquiryClick?: (text: string) => void;
   index?: number;
   total?: number;
 }
@@ -76,6 +77,7 @@ export const MessageItem = memo(function MessageItem({
   speaking,
   onCiteJump,
   onFork,
+  onInquiryClick,
 }: MessageItemProps): JSX.Element {
   const [traceOpen, setTraceOpen] = useState(false);
   const [openTools, setOpenTools] = useState<Record<string, boolean>>({});
@@ -171,9 +173,26 @@ export const MessageItem = memo(function MessageItem({
                     ))}
                   </ol>
                 ) : null}
-                {thinking.map((t, i) => (
-                  <div key={i}>› {t}</div>
-                ))}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4 }}>
+                  {thinking.map((t, i) => {
+                    const match = t.match(/^\[(.*?)\]\s*(.*)$/);
+                    if (match) {
+                      return (
+                        <div key={i} className="thought-stage">
+                          <span className="badge" data-tone="accent" style={{ fontSize: 9.5, textTransform: 'uppercase', flex: 'none' }}>
+                            {match[1]}
+                          </span>
+                          <span style={{ fontSize: 11.5, color: 'var(--text-dim)', lineHeight: 1.45 }}>{match[2]}</span>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div key={i} style={{ fontSize: 11.5, color: 'var(--text-dim)' }}>
+                        › {t}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             ) : null}
           </div>
@@ -289,6 +308,30 @@ export const MessageItem = memo(function MessageItem({
                 </span>
               </button>
             ))}
+          </div>
+        ) : null}
+
+        {/* self-mind autonomous inquiries */}
+        {!isUser && message.inquiries && message.inquiries.length > 0 && !live ? (
+          <div className="inquiry-box">
+            <span className="inquiry-head">
+              <Icon name="sparkles" size={11} />
+              <span>Self-Mind Inquiries &amp; Deeper Angles:</span>
+            </span>
+            <div className="inquiry-chips">
+              {message.inquiries.map((inq, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="inquiry-chip"
+                  onClick={() => onInquiryClick?.(inq)}
+                  title="Explore this self-reflection inquiry"
+                >
+                  <span style={{ opacity: 0.6 }}>›</span>
+                  <span>{inq}</span>
+                </button>
+              ))}
+            </div>
           </div>
         ) : null}
 

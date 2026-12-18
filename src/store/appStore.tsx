@@ -564,6 +564,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
       let grounded = false;
       let tokens = { prompt: estimateTokens(userText), completion: 0 };
       let errorMsg: string | undefined;
+      let inquiries: string[] | undefined;
 
       try {
         if (useProvider) {
@@ -712,6 +713,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
           toolCalls.length = 0;
           toolCalls.push(...res.toolCalls.map(toToolCallInfo));
           plan = [...(plan.length ? plan : [])];
+          inquiries = res.inquiries;
         }
       } catch (e) {
         errorMsg = e instanceof Error ? e.message : String(e);
@@ -737,6 +739,7 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
         tokens,
         latencyMs: Math.round(performance.now() - t0),
         error: errorMsg,
+        inquiries,
       }));
 
       setBusy(false);

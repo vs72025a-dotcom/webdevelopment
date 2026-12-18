@@ -112,6 +112,8 @@ async function main(): Promise<void> {
   check('answer contains 628.2 (12% of 4860 = 583.2, + sqrt(2025) = 45)', answer.includes('628.2'), `→ ${answer.slice(0, 160)}`);
   check('tool card shown for the calculation', qa('.toolcard').length >= 1);
   check('message stats rendered', /tok|s$/.test(qa('.msg-meta').map((m) => m.textContent).join(' ')));
+  check('self-mind deliberation trace present', qa('.trace').length >= 1);
+  check('autonomous follow-up inquiries generated', qa('.inquiry-chip').length >= 1);
   check('conversation appears in panel', qa('.conv-row').length >= 1);
   check('statusbar counted the conversation', /1 chats/.test(text('.statusbar')));
   const branchBtn = qa('.msg-actions button').find((b) => /branch/i.test(b.getAttribute('title') ?? '')) as HTMLElement | null;

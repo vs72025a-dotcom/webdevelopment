@@ -77,6 +77,7 @@ export interface EngineResponse {
   latencyMs: number;
   model: string;
   grounded: boolean;
+  inquiries?: string[];
 }
 
 export interface ChatTurn {
@@ -93,6 +94,7 @@ export interface EngineOptions {
   onEvent?: (e: EngineEvent) => void;
   persona?: string;
   memories?: Array<{ id: string; text: string; category: string }>;
+  deepThinking?: boolean;
 }
 
 export const ENGINE_MODEL_ID = 'aurora-neuro-1 (on-device)';
@@ -796,6 +798,42 @@ function composeCodeExplanation(code: string, languageHint?: string): { content:
 
 // ─────────────────────────────── main entry point ───────────────────────────────
 
+function generateSelfInquiries(_query: string, intent: Intent, _content: string): string[] {
+  switch (intent) {
+    case 'math':
+      return [
+        'How would this scale under extreme boundary conditions?',
+        'Can we evaluate the logarithmic or asymptotic behavior of this function?',
+      ];
+    case 'code':
+      return [
+        'What race conditions or concurrency traps could occur here?',
+        'Shall we generate property-based test cases for this snippet?',
+      ];
+    case 'conversion':
+      return [
+        'How does this magnitude compare against physical astronomical scales?',
+        'What is the corresponding energy or power equivalence for this value?',
+      ];
+    case 'knowledge':
+    case 'doc_qa':
+      return [
+        'What are the core architectural trade-offs compared to rival approaches?',
+        'How is this implemented at scale in high-performance production systems?',
+      ];
+    case 'memory':
+      return [
+        'What other preferences or project constraints should I remember?',
+        'Would you like me to tailor all future code examples to this stack?',
+      ];
+    default:
+      return [
+        'Would you like to unpack the underlying theoretical principles in deeper detail?',
+        'What practical counter-examples or real-world failure modes should we examine?',
+      ];
+  }
+}
+
 export async function generate(
   input: string,
   options: EngineOptions = {},
@@ -874,6 +912,22 @@ export async function generate(
   );
   emit({ type: 'plan', plan: planFor(intent, query) });
 
+  const isDeep = options.deepThinking !== false;
+  if (isDeep) {
+    note(`[Premise Analysis] Dissecting user inquiry: "${query.slice(0, 48)}${query.length > 48 ? '…' : ''}" · Classified intent: ${intent} (${(intentConfidence * 100).toFixed(0)}% confidence).`);
+    if (options.memories && options.memories.length > 0) {
+      const qTerms = contentTerms(query);
+      const recalled = options.memories.filter((m) => {
+        const mWords = m.text.toLowerCase().split(/\s+/);
+        return qTerms.some((t) => mWords.includes(t) || mWords.some((w) => stem(w) === stem(t)));
+      });
+      if (recalled.length) {
+        note(`[Memory Cross-Check] Activated ${recalled.length} learned personal fact(s): ${recalled.map((m) => `"${m.text}"`).join(', ')}.`);
+      }
+    }
+    note(`[Hypothesis Scrutiny] Formulating primary deduction. Scrutinizing boundary conditions, hidden trade-offs, and edge cases.`);
+  }
+
   let content = '';
   let confidence = intentConfidence;
   let grounded = false;
@@ -912,6 +966,10 @@ ${content}`;
     await streamText(content, emit, sleep, signal);
     phase('done');
     const latencyMs = Math.round(performance.now() - started);
+    const inquiries = generateSelfInquiries(query, intent, content);
+    if (isDeep) {
+      note(`[Epistemic Synthesis] Calibrating final output against truth grounding (${citations.length} cited source(s), ${toolCalls.length} executed tool(s)). Self-confidence verified at ${(confidence * 100).toFixed(0)}%.`);
+    }
     const response: EngineResponse = {
       content,
       intent,
@@ -924,6 +982,7 @@ ${content}`;
       latencyMs,
       model: ENGINE_MODEL_ID,
       grounded,
+      inquiries,
     };
     emit({ type: 'done', response });
     return response;

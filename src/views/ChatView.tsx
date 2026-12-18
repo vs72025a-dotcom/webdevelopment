@@ -296,6 +296,7 @@ export function ChatView(): JSX.Element {
                   }}
                   onSpeak={(text) => onSpeak(m.id, text)}
                   onCiteJump={setCitation}
+                  onInquiryClick={(text) => void store.send(text)}
                 />
               ))}
               {busy && messages[messages.length - 1]?.role === 'user' ? (
