@@ -1,118 +1,73 @@
-# 🌍 AnyWhere Anything — Super-App Store
+# 🎬 Kathachitra — Cinematic AI Filmmaking Studio
 
-One website for **everything, delivered anywhere**: Food 🍔 • Grocery 🥦 • Fashion 👗 • Electronics 🎧 • Pharmacy 💊 • Home 🏠 • Beauty 💄 • Services 🧹
+**कथाचित्र · An interactive studio that turns a story into a complete cinematic AI film.**
 
-A complete, **fully customisable** storefront + commerce engine in pure HTML/CSS/JS — no build step, no dependencies.
+Built from the *Universal Cinematic AI Filmmaking — Master Prompt*: seven strictly gated phases, bilingual Hindi + English communication, 140–150 WPM runtime math, production-ready character / scene / video prompts, and continuity checks — all in pure HTML, CSS and JavaScript. No build step, no dependencies, no account.
 
-## ✨ Features
+---
 
-**🛍️ Multi-vertical marketplace**
-- 8 verticals, 70+ seeded products, curated collections, flash deals with live countdown
-- Explore page with category / price / rating / veg filters + 5 sort modes
-- Live search with instant suggestions, recently-viewed shelf
+## ✨ What it does
 
-**🛒 Full commerce loop**
-- Cart drawer with free-delivery progress bar, coupons (`WELCOME20`, `FREEDEL`, `FOOD50`, `FRESH100`, `TECH10`, `GLOW20`)
-- Wishlist, product quick-view with ratings + reviews, multi-step checkout (address → payment → success)
-- Orders with **live tracking timeline**, reorder, demo auto-advancing statuses
+**🎯 Phase 1 — Intake**
+A respectful bilingual greeting and the only two questions that matter: the main topic / story / idea, and the estimated duration. Optional context (film language, genre — *only if the story requires it*, pasted source material, visual-style note). Duration presets 5 / 10 / 15 / 20 / 23 / 30 min with the matching word-count target shown live.
 
-**📍 Anywhere delivery** — city/pincode picker, mock geo-detect, per-product ETAs
+**🪝 Phase 2 — Hook, Prologue & Story Architecture**
+- 13 opening devices from the prompt (imagination hook, consequence-first, mystery, contradiction…)
+- Hook builder with the seven ingredients: Curiosity + Mystery + Contrast + Emotion + Stakes + Scale + Narrative Promise
+- Prologue builder with the 7 things the audience must be able to do, plus the "why / how" question and the transition into the past / origin
+- Story architecture: premise, logline, emotional core, central conflict, character journeys, major story beats, act structure, climax, emotional payoff
 
-**🖼️ Real product photos** — paste an image URL or upload from your device (auto-compressed, saved in-browser) per product + custom store logo
+**📜 Phase 3 — Complete Master Script**
+- Section-based narration (OPENING HOOK + PROLOGUE, PART 1, PART 2, CLIMAX, ENDING — renameable, addable)
+- Live word count, estimated runtime at 140 WPM and 150 WPM, target range from the duration, and a visual word bar with the target zone marked
+- Narration do / avoid lists and the "no artificial word filling" rule
 
-**💼 Seller Central** — revenue/orders/ratings stats, 7-day sales chart, order manager, top-products inventory, payouts (side menu → Seller Central)
+**🎞️ Phase 4 — Detailed Scene-by-Scene Screenplay**
+- Scene cards with the prompt's exact format: `दृश्य 1: [Title] | [Time] | [Duration]`, स्थान, दृश्य विवरण, नरेशन, संवाद, ध्वनि / वातावरण, संक्रमण
+- Live timecode (start → end per scene), total screen time vs target, and a consistency warning when the timings drift
 
-**🌐 English + Hindi mode** — one-tap EN/हिं toggle in the header, full UI translation
+**🧑‍🎨 Phase 5 — Character & Environment Design**
+- Character bible: age, face, skin, eyes, hair, body, distinguishing features, personality, costume, materials, colours, jewellery, footwear, cultural detail, props, lighting, camera
+- Environment bible: architecture, geography, materials, vegetation, weather, lighting, palette, cultural detail, atmosphere, continuity rules
+- Every character and location automatically gets production-ready English image prompts — characters one, locations the four mandatory shots (Establishing Wide, Medium Narrative, Close-Up Detail, Dynamic Cinematic Shot)
+- Reference image upload (auto-compressed, stored in the browser) and a gallery of all references
 
-**⚡ UPI payments** — GPay/PhonePe/Paytm/BHIM picker, UPI-ID verification, scan-and-pay QR, approval simulation at checkout
+**🖼️ Phase 6 — Scene-by-Scene Image Prompts**
+- One prompt per shot, built from the approved screenplay, characters and environments
+- Structured fields: character, action / performance, environment, cinematography (shot type, camera position, angle, lens, composition, foreground / background, depth), lighting, colour / rendering, output parameters
+- The prompt quality rule (WHO + WHERE + WHAT + EMOTION + POSE + CAMERA + LENS + LIGHTING + ATMOSPHERE + COLOR + COMPOSITION + RENDERING STYLE), the lens map and 16:9 / Midjourney parameters
+- Scene image upload slot per shot
 
-**🔔 Notifications + push** — bell center for order/return updates + optional browser push alerts (Notification API)
+**🎥 Phase 7 — Image-to-Video Prompts**
+- Character / facial / body / camera / environmental / atmospheric movement, emotional performance, timing, ending frame
+- Conditional dialogue rule per shot: **Visual only** · **Narration** · **Character dialogue**
+- "ONE PRIMARY ACTION + SUBTLE SECONDARY MOTION" and the do-not-change list baked into every prompt
+- 14-point continuity checklist (identity, age, face, hairstyle, costume, props, location, architecture, lighting, weather, time, emotional state, chronology, visual continuity)
 
-**📍 Address book** — save Home/Work/Other addresses in your account, one-tap select at checkout
+**📦 Production package**
+- Full production bible export as Markdown (`.md`), project JSON export / import, print-to-PDF, "copy all prompts"
+- Runtime, scene, shot and approval summary
 
-**↩ Returns & refunds** — reason picker on delivered orders, 4-stage refund tracking (Requested → Approved → Picked up → Refunded) back to the payment method
+**📜 Master Prompt reference**
+The complete source prompt, rendered in-app with copy / download buttons — every gate and rule in the studio traces back to it.
 
-**🗺️ Live rider map** — animated tracker map in every order: moving rider, store→home route, ETA chip, rider card
+---
 
-**🕐 Delivery slots** — ASAP or scheduled food windows, 3-day service-visit booking, Standard vs Express (+fee) shipping for the rest
+## 🔒 Approval gates (never skipped)
 
-**⭐ Rider ratings** — 5-star + tags for every delivered order; rider averages surface on tracking
+Each of Phases 2–7 ends with a bilingual approval gate using the exact question from the Master Prompt. The next phase stays **locked** until you approve — and if you edit approved content afterwards, the gate flips to *Needs re-approval*. A **director override** toggle in the menu unlocks everything for demos only.
 
-**🎁 Gifting** — gift wrap + occasion + message + price-hiding, saved per order and shown on tracking
+---
 
-**☁️ Firebase cloud sync** — optional real backend: connect a free Realtime Database URL and orders/products/settings sync across devices (see below)
+## 🛠️ Prompt builders
 
-**🎯 Promo banner manager** — add/edit/delete homepage banners (emoji, gradient, coupon, target category); banner clicks deep-link + auto-apply coupons (Customize → Promos)
+Prompts are assembled live from your fields — no prompt is written twice. They always include the Core Visual Aesthetic (hyper-realistic cinematic mythological realism, Unreal Engine 5 / Octane-quality render, 16:9), the scene's lighting and lens, and the approved character references for continuity. Every prompt has a one-tap **Copy** button.
 
-**🎙️ Voice search** — mic button in the header (Chrome/Edge): speak to search, auto-navigates on matches
-
-**💳 Razorpay payments** — paste a Razorpay Key ID (Customize → Commerce) and a real Razorpay checkout option appears alongside UPI/cards/COD; hidden when no key is set
-
-**📅 Order calendar** — My Orders has List + Calendar views: placed/delivery/service dates as dots, click any day for that day's orders
-
-**⏰ Scheduled delivery + reminders** — food & grocery carts can check out for a later day/time window; scheduled orders hold status with a live countdown chip and fire a reminder as the window nears
-
-**⭐ Loyalty wallet** — earn 1 pt per ₹10 on every order, redeem points (1 pt = ₹1) at checkout, full history in the side-menu wallet; balance syncs via Firebase
-
-**📦 Split checkout** — send one cart to multiple saved addresses in a single checkout: per-item address picker, linked multi-shipment orders with proportional coupons and one delivery fee
-
-**🔁 Grocery subscriptions** — subscribe to any grocery product (weekly / 2-weekly / monthly) with 5% off; auto-orders on schedule with loyalty earn, pause/skip/cancel manager, renewal dots on the calendar
-
-**🎁 Refer & Earn** — every wallet has a referral code: share it, and applied codes grant +50 pts to both sides, booked in loyalty history
-
-**📦 Split-shipment tracking** — tracking any split parcel shows all sibling shipments with per-city status and one-tap jump between them
-
-**📦 Essentials boxes** — 4 curated grocery boxes (Breakfast, Monthly Staples, Fresh Weekly, Snack Attack): one-tap subscribe, multi-item auto-orders with 5% off, box renewal events on the calendar
-
-**🏆 Referral leaderboard** — live ranked board in the wallet with medals, your rank, and a demo join button to watch yourself climb
-
-**📸 Delivery-photo proof** — delivered orders auto-attach a rider snapshot (generated + timestamped); recipients can view it on tracking/cards, retake, or upload their own photo
-
-**🛠️ Custom box builder** — build your own subscription box from any groceries: steppers, custom name, frequency; multi-item auto-orders with 5% off like curated boxes
-
-**🎁 Subscription gifting** — gift any subscription with a recipient, message, and scheduled start (tomorrow → 30 days); first delivery arrives as the gift with your message
-
-**💰 Rider tips** — tip delivered orders from tracking (₹10–100 presets or custom); per-rider totals, one-tap once-only, 💰 chip on order cards
-
-**🎁 Gift-wrapped first deliveries** — gifted subscriptions can add gift wrap (+fee) with an occasion; the first delivery arrives wrapped with your message
-
-**🏆 Rider tip leaderboard** — live top-5 board in tracking: demo legends merged with your real tips, your rider highlighted
-
-**🔄 Smart reorder shelf** — home section that notices food/grocery you haven't ordered in a while ("running low!"), sorted by need, one-tap add; toggleable in Customize → Homepage
-
-**🔁 Consumption-aware cycles** — learns your median reorder gap per product ("usually lasts ~7 days") from history and personalizes reorder timing
-
-**🌟 Rider of the month** — home spotlight combining community tips + your tips + ratings, with month label and live updates; toggleable section
-
-**🎀 Gift-wrap styles** — Classic / Birthday / Festival / Premium wraps with per-style pricing in the cart gift box and subscription gifts; style emoji + name on cards and tracking
-
-**✈️ Autopilot reorder** — one tap on any reorder card auto-reorders it on your learned cycle (5% off, calendar renewals, pause/cancel hub in Subscriptions)
-
-**🌟 Rider fan badges** — repeat tipping earns Fan → Bronze → Silver → Gold badges shown in tracking and on the rider spotlight
-
-**🪔 Seasonal wrap drop** — a limited-edition wrap style rotates every month (Diwali Luxe, Holi Burst, Christmas Joy…) in both gift pickers
-
-**🧠 Autopilot smart-pause** — autopilot skips a cycle when you recently bought the same item manually ("still have stock!"), with a per-item 🧠 toggle
-
-**💌 Rider thank-you notes** — every tip earns a personal note from your rider (6 rotating notes, EN+HI), saved on the order and shown in tracking
-
-**🎁 Gift-preview cards** — live visual gift cards in the cart gift box, subscription gifting, and wrapped-order tracking: style gradient + occasion + message + recipient
-
-**🎨 Fully customisable (no code)**
-Hit the floating **Customize** button:
-- **Store** — logo, name, tagline, announcement bar, hero badge/headline/CTAs
-- **Theme** — light/dark/auto, 8 presets + custom pickers, 5 fonts, corner radius, card style
-- **Homepage** — toggle 11 sections on/off
-- **Commerce** — currency, delivery fee, free-delivery threshold, tax %, card badges, Razorpay key
-- **Promos** — homepage banner manager with live preview
-- **Products** — add / edit / delete any product (vertical, price, MRP, emoji, gradient…)
-- **Data** — export/import full backup JSON, seed sample orders, one-click reset, Firebase cloud sync
-
-Everything persists in `localStorage`. Fully responsive with a mobile bottom-nav + side menu.
+---
 
 ## 🚀 Run
 
-No install needed — just serve the folder:
+No install needed — serve the folder:
 
 ```bash
 cd webdevelopment
@@ -120,35 +75,57 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-Or open `index.html` directly in a browser (all features work offline except Google Fonts).
+Or open `index.html` directly in a browser. Everything is stored in `localStorage` (`kathachitra_v1`) and works offline apart from the Google Fonts stylesheet.
+
+---
 
 ## 🗂️ Structure
 
 ```
-index.html      → app shell, drawers, modals
-styles.css      → design system (CSS variables drive the customizer)
-js/data.js      → verticals, 70+ products, banners, coupons, cities, EN+HI strings
-js/app.js       → state, rendering, cart, checkout, tracking, customizer
-js/cloud.js     → Firebase Realtime Database sync layer (offline-first)
+index.html      → app shell: top bar, phase rail, menu drawer, modal, toasts
+styles.css      → cinematic design system (dark + daylight themes, responsive, print)
+js/data.js      → phases, gates, opening devices, aesthetic fragments, continuity,
+                  the Master Prompt reference text, default + demo state
+js/app.js       → state, routing, rendering, prompt builders, runtime math,
+                  exports, image handling, persistence
+docs/universal-cinematic-ai-filmmaking-master-prompt.md
+                → the source prompt as clean Markdown (same text the in-app
+                  reference view renders)
 ```
+
+---
 
 ## 🧪 Try this
 
-1. Search "pizza" → open quick-view → post a review → add to cart
-2. Cart → 🎁 gift-wrap it → checkout → pick a slot → pay with UPI → track the rider on the map
-3. After delivery → ⭐ rate your rider, or ↩ request a return
-4. Open **🎨 Customize** → switch to dark + Violet theme, rename the store, hide sections
-5. **Products tab** → add your own product with your own photo/pricing
-6. **Data tab** → export backup, reset, re-import — or connect Firebase below
+1. Open the app → **✨ Load demo film** → walk through all seven phases
+2. Change the duration in Phase 1 → watch the Phase 3 word target and runtime bar move
+3. Edit the hook in Phase 2 → the approval gate flips to *Needs re-approval*
+4. Add a character in Phase 5 → its image prompt writes itself; upload a reference image
+5. Add a shot in Phase 6 → pick characters and an environment → the shot prompt assembles
+6. Approve Phase 7 → **📦 Export & Continuity** unlocks → download the production bible
+7. Switch the header to **हिं** or **दोनों** — every label, question and gate is bilingual
+8. Menu → **Export project JSON** → **New film** → **Import project JSON** to restore
 
-## ☁️ Firebase setup (5 minutes, free)
+---
 
-The app works fully offline, but you can attach a real cloud backend:
+## ⌨️ Shortcuts
 
-1. Go to [Firebase Console](https://console.firebase.google.com) → Add project (any name, analytics off is fine)
-2. **Build → Realtime Database** → Create database → choose region → start in **test mode**
-3. Copy the database URL — looks like `https://your-app-default-rtdb.firebaseio.com`
-4. In the app: **🎨 Customize → Data → Cloud sync** → paste the URL → **Connect**
-5. Done! Orders, products, settings & addresses now sync across every device with the same URL (auto-poll every 30s + instant push on changes). Seller Central on your laptop will live-update with orders placed on your phone.
+- `Ctrl/Cmd + S` — save now
+- `Esc` — close menu / rail
+- `EN · हिं · दोनों` — switch the interface between English, Hindi and both
 
-> Test mode allows open read/write for 30 days — fine for demos. For production, set proper `.read`/`.write` rules in Firebase.
+---
+
+## 📜 The Master Prompt rules implemented
+
+- Agent → user communication is always **Hindi + English**; the film's own narration / dialogue follows the language you choose
+- Every story is treated independently — genres are never assumed
+- Phase 2 designs the strongest opening, hook, prologue and architecture before any script is written
+- Phase 3 targets **140–150 spoken words per minute** and must be the actual story, not a summary
+- Phase 4 converts the approved narration without rewriting it
+- Phase 5 generates the character references and stops for approval
+- Phase 6 writes and generates every shot, then stops for approval
+- Phase 7 preserves the approved image exactly and prefers one primary action plus subtle secondary motion
+- Source material you paste is treated as the primary source and never silently simplified
+
+See the in-app **📜 Master Prompt** view for the full text.
