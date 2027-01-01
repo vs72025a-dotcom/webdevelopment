@@ -46,7 +46,31 @@ A respectful bilingual greeting and the only two questions that matter: the main
 
 **📦 Production package**
 - Full production bible export as Markdown (`.md`), project JSON export / import, print-to-PDF, "copy all prompts"
+- **Subtitles (.srt)** timed from scene durations, and a **shot list (.csv)** with every prompt
 - Runtime, scene, shot and approval summary
+
+---
+
+## 🚀 Advanced tools
+
+**🎞️ Multi-film workspace**
+Every film is its own project: create, duplicate, rename, switch and delete from the menu. Projects autosave independently and survive reloads.
+
+**↶ Undo / redo**
+40-step undo history across the whole studio — `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`, `Ctrl/Cmd+Y`, or the ↶ ↷ buttons. Typing inside a field keeps the browser's native undo.
+
+**🎚️ Pacing engine**
+Every scene is measured against the words that fit its duration at 145 WPM (the middle of 140–150). Each scene gets an *On pace / Too fast / Too slow / No words* verdict, a bar against its capacity, plus narration coverage ("how much of the master script is actually placed in scenes") and timing drift against the target duration.
+
+**⚡ Auto shot list**
+One click builds shots from the screenplay — 1, 2 or 3 per scene — pulling the shot type, lens, composition, environment lighting and any character names found in the scene text. Scenes that already have shots are skipped.
+
+**✨ AI image generation**
+Every character, environment and shot image slot has a **Generate** button that sends its live prompt to an image model and drops the result straight into the slot:
+- **Pollinations** — free, no key, works out of the box
+- **OpenAI-compatible endpoint** — paste any base URL, model and key (OpenAI, Azure, OpenRouter, local vLLM…)
+
+Keys stay in your browser and are never exported with the project.
 
 **📜 Master Prompt reference**
 The complete source prompt, rendered in-app with copy / download buttons — every gate and rule in the studio traces back to it.
@@ -102,15 +126,19 @@ docs/universal-cinematic-ai-filmmaking-master-prompt.md
 3. Edit the hook in Phase 2 → the approval gate flips to *Needs re-approval*
 4. Add a character in Phase 5 → its image prompt writes itself; upload a reference image
 5. Add a shot in Phase 6 → pick characters and an environment → the shot prompt assembles
-6. Approve Phase 7 → **📦 Export & Continuity** unlocks → download the production bible
-7. Switch the header to **हिं** or **दोनों** — every label, question and gate is bilingual
-8. Menu → **Export project JSON** → **New film** → **Import project JSON** to restore
+6. In Phase 4, watch the pacing card: every demo scene sits *on pace* and narration coverage reads 100%
+7. In Phase 6, clear the shots and hit **⚡ Generate shot list** to rebuild them from the screenplay
+8. In Phase 5, press **✨ Generate** on a character to create its reference image
+9. Approve Phase 7 → **📦 Export & Continuity** unlocks → download the production bible, `.srt` subtitles or the shot-list `.csv`
+10. Menu → **New film** to start a second project; use ↶ ↷ (or Ctrl+Z) to step back through edits
+11. Switch the header to **हिं** or **दोनों** — every label, question and gate is bilingual
 
 ---
 
 ## ⌨️ Shortcuts
 
 - `Ctrl/Cmd + S` — save now
+- `Ctrl/Cmd + Z` / `Ctrl/Cmd + Shift + Z` — undo / redo
 - `Esc` — close menu / rail
 - `EN · हिं · दोनों` — switch the interface between English, Hindi and both
 

@@ -36,6 +36,8 @@
       <span class="film-meta" id="filmMeta"></span>
     </div>
     <div class="topbar-actions">
+      <button class="icon-btn" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+      <button class="icon-btn" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
       <div class="seg" id="langSeg" title="Language / भाषा">
         <button data-lang="en">EN</button>
         <button data-lang="hi">हिं</button>
@@ -79,7 +81,30 @@
     <button class="icon-btn" id="btnMenuClose">✕</button>
   </div>
   <div class="drawer-body">
-    <button class="menu-item" data-act="new-project">🆕 New film <span>नई फिल्म</span></button>
+    <div class="drawer-sec">
+      <div class="drawer-sec-head">🎞️ Films <span>फिल्में</span></div>
+      <div class="proj-list" id="projList"></div>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn sm" data-act="new-project">＋ New</button>
+        <button class="btn sm" data-act="dup-project">⧉ Duplicate</button>
+        <button class="btn sm" data-act="rename-project">✏️ Rename</button>
+        <button class="btn sm danger" data-act="del-project">🗑 Delete</button>
+      </div>
+    </div>
+    <div class="drawer-sep"></div>
+    <div class="drawer-sec">
+      <div class="drawer-sec-head">✨ AI image generation <span>AI इमेज जनरेशन</span></div>
+      <select id="aiProvider" class="ai-input">
+        <option value="pollinations">Pollinations — free, no key</option>
+        <option value="openai">OpenAI-compatible endpoint</option>
+      </select>
+      <input id="aiEndpoint" class="ai-input" type="text" placeholder="https://api.openai.com/v1" autocomplete="off" />
+      <input id="aiModel" class="ai-input" type="text" placeholder="model (flux / gpt-image-1)" autocomplete="off" />
+      <input id="aiKey" class="ai-input" type="password" placeholder="API key (optional)" autocomplete="off" />
+      <p class="drawer-note">Used by the <b>✨ Generate</b> buttons on character, environment and shot image slots. Keys stay in this browser — nothing is sent anywhere except the provider you choose.</p>
+    </div>
+    <div class="drawer-sep"></div>
+    <button class="menu-item" data-act="load-demo">✨ Load demo film <span>डेमो फिल्म</span></button>
     <button class="menu-item" data-act="load-demo">✨ Load demo film <span>डेमो फिल्म</span></button>
     <button class="menu-item" data-act="export-json">⬇️ Export project JSON <span>प्रोजेक्ट एक्सपोर्ट</span></button>
     <button class="menu-item" data-act="import-json">⬆️ Import project JSON <span>प्रोजेक्ट इम्पोर्ट</span></button>

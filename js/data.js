@@ -513,34 +513,34 @@ function demoState(){
     notes:'Word count is deliberately short of the 3-minute target to demonstrate the runtime checker — expand Part 1 and Part 2 with the market, the broken pot and the potter\u2019s widow.'
   };
   s.phase4 = { scenes:[
-    { id:'sc1', title:'The Seventh Night', time:'Night', duration:0.5,
+    { id:'sc1', title:'The Seventh Night', time:'Night', duration:0.15,
       location:'Riverbank below the village — flooded, mud, reeds',
       details:'Meera kneels in mud, both hands around a small clay lamp. Rain on her shoulders. Her lips move: counting. The flame bends but holds. Wide shot: the dark river behind her.',
       narration:'On the seventh night of the storm, the lamp was still burning — and the whole village had already stopped believing in it.',
       dialogue:'', sound:'Heavy rain, river roar, no music. One low drone.', transition:'Hard cut to warm daylight — seven mornings earlier.' },
-    { id:'sc2', title:'The Promise', time:'Morning', duration:1.0,
+    { id:'sc2', title:'The Promise', time:'Morning', duration:1.15,
       location:'Potter\u2019s courtyard and the river steps — dry, dusty, bright',
-      details:'Haru loads pots onto a handcart. Meera, fourteen, hands him a lamp. He holds it up, says the promise. She laughs. He crosses the river steps. The sky darkens behind him.',
-      narration:'Seven mornings earlier, her father loaded the cart with pots and set off for the market across the river... The bridge went first. Then the road. Then the ferryman, who came back alone and would not say why.',
+      details:'The river has taken the bridge, the road and the ferry. On the bank, a girl kneels in the mud and shields a small clay lamp with her body. Then daylight: Haru loads pots onto a handcart; Meera hands him a lamp; he holds it up and makes the promise. She laughs. He crosses the river steps as the sky darkens.',
+      narration:'The river has taken the bridge, the road and the ferry. On the bank, a fourteen-year-old girl kneels in the mud and shields a small clay lamp with her body. Her hands are shaking. She is not praying. She is counting. Seven nights, she tells the dark — seven nights and he will come. The dark does not answer, but the flame does not go out.\n\nSeven mornings earlier, her father loaded the cart with pots and set off for the market across the river. Before he left, he held up one clay lamp and said: light this every night until I am back, and I will find my way home by it. Meera laughed at him. Then the sky turned the colour of wet ash, and the river rose like something remembering an old grudge. The bridge went first. Then the road. Then the ferryman, who came back alone and would not say why.',
       dialogue:'Haru: “Light this every night until I am back, and I will find my way home by it.”\nMeera: “And if you don\u2019t come back?”\nHaru: “Then I will be the one who has to explain it to the lamp.”',
       sound:'Clay, cart wheels, river. Music: single sarangi note, very low.', transition:'Dissolve to night — the first lamp.' },
-    { id:'sc3', title:'Seven Nights', time:'Night', duration:0.9,
+    { id:'sc3', title:'Seven Nights', time:'Night', duration:0.65,
       location:'Riverbank — seven positions along the bank, closer to the water each night',
       details:'A montage: lamp carried further down the bank each night. The neighbour scolding. The headman placing a broken pot beside the lamp. Meera setting it down without a word.',
-      narration:'On the second night, Meera lit the lamp... She set the pot beside the lamp and did not blow it out.',
+      narration:'On the second night, Meera lit the lamp. On the third night, the potter\u2019s widow next door told her to stop wasting oil. On the fourth, the village headman brought the broken pot the river had left downstream — her father\u2019s mark was still on the base — and told her, gently, to be sensible. She set the pot beside the lamp and did not blow it out. Every night she carried the lamp further down the bank, closer to the water, as if the water might be persuaded to give something back.',
       dialogue:'', sound:'Rain rising in pitch across the montage. A bell, distant.', transition:'Rain swallows the frame.' },
-    { id:'sc4', title:'The Flood and the Boat', time:'Night', duration:0.6,
+    { id:'sc4', title:'The Flood and the Boat', time:'Night', duration:0.62,
       location:'Riverbank, submerged — chest-deep water, black sky',
       details:'Water over the path. Meera holds the lamp above the flood with both hands. Far out, a shape moves against the current, carrying its own small light.',
-      narration:'On the seventh night the river came over the bank... And then, far out in the black water, something moved — a shape that was not the current, carrying a light of its own.',
+      narration:'On the seventh night the river came over the bank. It took the path, the stones, the small pot. Meera held the lamp above the water with both hands and stood in the flood until her legs went numb. If the light goes out, she thought, he will not know which way is home. So she did not let it go dark. And then, far out in the black water, something moved — a shape that was not the current, carrying a light of its own.',
       dialogue:'', sound:'Roar drops to near-silence. Only breathing and water.', transition:'Slow fade to dawn.' },
-    { id:'sc5', title:'Forty Lamps', time:'Dawn', duration:0.5,
+    { id:'sc5', title:'Forty Lamps', time:'Dawn', duration:0.6,
       location:'Riverbank at first light — water receding, mist, the village behind',
       details:'The boat touches the bank. Haru steps out. The headman brings a lamp from his own house and lights it beside hers. Wide: forty flames along the river.',
-      narration:'By morning there were forty small flames along the river, and no one in the village ever again called a lamp superstition.',
+      narration:'The boat came in low and slow, and the man in it was thinner than the story the village had told about him. He looked at the lamp, then at his daughter, and said nothing for a long time. Then the village headman walked down to the bank, took a lamp from his own house, and lit it beside hers. By morning there were forty small flames along the river, and no one in the village ever again called a lamp superstition.',
       dialogue:'Haru: “I told you the lamp would work.”\nMeera: “It was the boat that worked.”',
       sound:'Birds, water dripping, a single warm chord.', transition:'Fade to black.' },
-  ], notes:'Scene durations total 3.5 min against a 3-minute target — trim Scene 3 or Scene 2 before approval.' };
+  ], notes:'Narration is distributed across the scenes at ~145 WPM; every scene carries its share of the master script.' };
 
   s.phase5 = {
     characters:[

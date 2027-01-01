@@ -62,10 +62,15 @@ function compressImage(file, maxW=1100, q=0.82){
   });
 }
 
-/* ---------------- State ---------------- */
-const STORE_KEY = 'kathachitra_v1';
-let state = loadState();
-let ui = { view:'intake', p5tab:'chars', collapsed:new Set(), pendingImg:null, menuOpen:false, railOpen:false, lastSave:0 };
+/* ---------------- State & workspace ---------------- */
+const STORE_KEY = 'kathachitra_v1';    // legacy single-project key (auto-migrated)
+const WS_KEY    = 'kathachitra_ws_v1'; // multi-project workspace
+const AI_KEY    = 'kathachitra_ai_v1'; // global AI provider config
+
+let workspace = loadWorkspace();
+let state = activeProject().data;
+let aiCfg   = loadAI();
+let ui = { view:'intake', p5tab:'chars', collapsed:new Set(), pendingImg:null, menuOpen:false, railOpen:false, lastSave:0, generating:{} };
 
 function mergeDeep(base, over){
   if(Array.isArray(base)) return Array.isArray(over) ? over : base;
@@ -79,8 +84,7 @@ function mergeDeep(base, over){
   }
   return over === undefined ? base : over;
 }
-function loadState(){
-  const saved = LS.get(STORE_KEY, null);
+function normalizeProject(saved){
   const base = defaultState();
   if(!saved || typeof saved !== 'object') return base;
   const s = mergeDeep(base, saved);
@@ -98,22 +102,45 @@ function loadState(){
   if(!Array.isArray(s.phase5.environments)) s.phase5.environments = [];
   if(!Array.isArray(s.phase6.shots)) s.phase6.shots = [];
   if(!Array.isArray(s.phase7.videos)) s.phase7.videos = [];
-  if(!s.phase2.beats) s.phase2.beats = [];
+  if(!Array.isArray(s.phase2.beats)) s.phase2.beats = [];
   if(!s.phase2.prologueAudience) s.phase2.prologueAudience = {};
   if(!s.phase2.ingredients) s.phase2.ingredients = {};
   if(!s.phase7.checks) s.phase7.checks = {};
   if(!['en','hi','both'].includes(s.lang)) s.lang = 'both';
   return s;
 }
+function loadWorkspace(){
+  const ws = LS.get(WS_KEY, null);
+  if(ws && Array.isArray(ws.projects) && ws.projects.length){
+    ws.projects.forEach(p => { p.data = normalizeProject(p.data); if(!p.id) p.id = uid('p'); });
+    if(!ws.projects.find(p => p.id === ws.activeId)) ws.activeId = ws.projects[0].id;
+    return ws;
+  }
+  const legacy = LS.get(STORE_KEY, null);
+  const id = uid('p');
+  const data = normalizeProject(legacy);
+  return { projects:[{ id, name:(data.intake.title||'').trim() || 'Untitled film', createdAt:Date.now(), updatedAt:Date.now(), data }], activeId:id };
+}
+function activeProject(){ return workspace.projects.find(p => p.id === workspace.activeId) || workspace.projects[0]; }
+function loadAI(){
+  const d = { provider:'pollinations', endpoint:'', key:'', model:'flux' };
+  const saved = LS.get(AI_KEY, null);
+  return Object.assign(d, saved && typeof saved === 'object' ? saved : {});
+}
+function saveAI(){ LS.set(AI_KEY, aiCfg); }
+
 let saveTimer = null;
 function saveSoon(){ clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 350); }
 function saveNow(){
-  const ok = LS.set(STORE_KEY, state);
+  const p = activeProject();
+  if(p){ p.data = state; p.name = (state.intake.title||'').trim() || 'Untitled film'; p.updatedAt = Date.now(); }
+  const ok = LS.set(WS_KEY, workspace);
   ui.lastSave = Date.now();
   const el = $('#saveState'); if(el) el.textContent = ok ? 'Saved · सेव' : '⚠ Storage full';
   if(!ok) toast('Browser storage is full — export your project JSON', 'bad');
+  renderProjects();
 }
-window.addEventListener('beforeunload', ()=>{ try{ LS.set(STORE_KEY, state); }catch{} });
+window.addEventListener('beforeunload', ()=>{ try{ const p = activeProject(); if(p){ p.data = state; } LS.set(WS_KEY, workspace); }catch{} });
 
 /* ---------------- Bilingual helpers ---------------- */
 function L(en, hi){
@@ -304,6 +331,323 @@ function promptFor(key){
   if(kind === 'shot'){ const s = state.phase6.shots.find(x => x.id === rest[0]); return s ? shotPrompt(s) : ''; }
   if(kind === 'video'){ const v = state.phase7.videos.find(x => x.id === rest[0]); return v ? videoPrompt(v) : ''; }
   return '';
+}
+
+/* ============================================================
+   ADVANCED — projects, undo/redo, pacing, auto-shots, AI images
+   ============================================================ */
+
+/* ---------------- Projects ---------------- */
+function renderProjects(){
+  const box = $('#projList'); if(!box) return;
+  box.innerHTML = workspace.projects.map(p=>{
+    const active = p.id === workspace.activeId;
+    const d = p.data || {};
+    const dur = num(d.intake?.duration, 5);
+    const w = words((d.phase3?.sections||[]).map(x=>x.text||'').join(' '));
+    const when = p.updatedAt ? new Date(p.updatedAt).toLocaleDateString() : '';
+    return `<button class="proj-item ${active?'active':''}" data-act="switch-project" data-id="${p.id}">
+      <span class="proj-emoji">${active?'🎬':'🎞️'}</span>
+      <span class="proj-txt"><b>${esc(p.name||'Untitled film')}</b><small>${dur} min · ${w} ${T('words','शब्द')} · ${when}</small></span>
+      ${active?'<span class="tag gold">active</span>':''}
+    </button>`;
+  }).join('');
+}
+function switchProject(id){
+  if(id === workspace.activeId){ closeMenu(); return; }
+  saveNow();
+  workspace.activeId = id;
+  state = activeProject().data;
+  ui.generating = {};
+  history.last = snapshot(); history.undo = []; history.redo = [];
+  saveNow(); closeMenu(); go('intake'); render();
+  toast(T('Switched film','फिल्म बदल गई'), 'ok');
+}
+function createProject(name, data){
+  saveNow();
+  const id = uid('p');
+  const d = normalizeProject(data || defaultState());
+  d.lang = state.lang; d.theme = state.theme; d.override = state.override;
+  workspace.projects.push({ id, name: name || 'Untitled film', createdAt: Date.now(), updatedAt: Date.now(), data: d });
+  workspace.activeId = id; state = d; ui.generating = {};
+  history.last = snapshot(); history.undo = []; history.redo = [];
+  saveNow(); closeMenu(); go('intake'); render();
+  return id;
+}
+function duplicateActive(){
+  const cur = activeProject();
+  const copy = JSON.parse(JSON.stringify(state));
+  copy.intake.title = (copy.intake.title || 'Untitled film') + ' (copy)';
+  createProject(copy.intake.title, copy);
+  toast(T('Film duplicated','फिल्म डुप्लिकेट हो गई'), 'ok');
+}
+function deleteActive(){
+  if(workspace.projects.length <= 1){ toast(T('Keep at least one film','कम से कम एक फिल्म रखनी होगी'), 'bad'); return; }
+  const cur = activeProject();
+  if(!confirm(T(`Delete “${cur.name}”? This cannot be undone.`,`“${cur.name}” हटाएँ? यह वापस नहीं आएगा।`))) return;
+  workspace.projects = workspace.projects.filter(p => p.id !== cur.id);
+  workspace.activeId = workspace.projects[0].id;
+  state = activeProject().data; ui.generating = {};
+  history.last = snapshot(); history.undo = []; history.redo = [];
+  saveNow(); closeMenu(); go('intake'); render();
+  toast(T('Film deleted','फिल्म हटा दी गई'), '');
+}
+function renameActive(){
+  const cur = activeProject();
+  const name = prompt(T('New name for this film','इस फिल्म का नया नाम'), cur.name);
+  if(name && name.trim()){
+    cur.name = name.trim();
+    state.intake.title = name.trim();
+    saveNow(); render(); renderTop();
+  }
+}
+
+/* ---------------- Undo / redo ---------------- */
+const history = { undo:[], redo:[], last:'' };
+let histTimer = null, dirty = false;
+function snapshot(){ return JSON.stringify(state); }
+function commitHistory(){
+  const cur = snapshot();
+  if(cur === history.last) return;
+  if(history.last){ history.undo.push(history.last); if(history.undo.length > 40) history.undo.shift(); }
+  history.redo = [];
+  history.last = cur;
+  updateHistoryButtons();
+}
+function scheduleHistory(){ dirty = true; clearTimeout(histTimer); histTimer = setTimeout(()=>{ dirty = false; commitHistory(); }, 900); }
+function updateHistoryButtons(){
+  const u = $('#btnUndo'), r = $('#btnRedo');
+  if(u) u.disabled = !history.undo.length;
+  if(r) r.disabled = !history.redo.length;
+}
+function undo(){
+  if(!history.undo.length) return toast(T('Nothing to undo','वापस लेने के लिए कुछ नहीं'), '');
+  const cur = snapshot();
+  const prev = history.undo.pop();
+  history.redo.push(cur);
+  history.last = prev;
+  state = JSON.parse(prev);
+  saveNow(); render();
+  toast(T('Undone','पूर्ववत किया'), '');
+}
+function redo(){
+  if(!history.redo.length) return toast(T('Nothing to redo','फिर करने के लिए कुछ नहीं'), '');
+  const cur = snapshot();
+  const next = history.redo.pop();
+  history.undo.push(cur);
+  history.last = next;
+  state = JSON.parse(next);
+  saveNow(); render();
+  toast(T('Redone','फिर किया'), '');
+}
+
+/* ---------------- Pacing engine ---------------- */
+function pacing(){
+  const scenes = state.phase4.scenes;
+  const rows = scenes.map((s, idx)=>{
+    const dur = num(s.duration, 0);
+    const nw = words(s.narration || '');
+    const dw = words(s.dialogue || '');
+    const total = nw + dw;
+    const cap = dur * 145;
+    const ratio = cap > 0 ? total / cap : 0;
+    let status = 'ok';
+    if(dur <= 0) status = 'notime';
+    else if(total === 0) status = 'empty';
+    else if(ratio > 1.2) status = 'fast';
+    else if(ratio < 0.7) status = 'slow';
+    return { idx, scene:s, dur, nw, dw, total, cap, ratio, status };
+  });
+  const placed = rows.reduce((a,r)=>a+r.nw, 0);
+  const script = narrationWords();
+  const coverage = script ? Math.round(placed / script * 100) : 0;
+  const totalDur = rows.reduce((a,r)=>a+r.dur, 0);
+  const target = num(state.intake.duration, 5);
+  return { rows, placed, script, coverage, totalDur, target };
+}
+function pacingCard(){
+  const p = pacing();
+  if(!p.rows.length) return '';
+  const maxCap = Math.max(...p.rows.map(r=>Math.max(r.cap, r.total, 1)));
+  const labels = { ok:['On pace','सही रफ़्तार'], fast:['Too fast','बहुत तेज़'], slow:['Too slow','बहुत धीमा'], empty:['No words','कोई शब्द नहीं'], notime:['No duration','अवधि नहीं'] };
+  const tagCls = { ok:'ok', fast:'bad', slow:'bad', empty:'warn', notime:'warn' };
+  return `<section class="card">
+    <div class="card-head"><div class="num-badge">🎚️</div>
+      <div><h3 class="card-title">${ttl('Pacing &amp; narration coverage','रफ़्तार और नरेशन कवरेज')}</h3>
+      <p class="card-sub">${T('Each scene is measured against the words that fit its duration at 145 WPM — the middle of the 140–150 range.','हर दृश्य को 145 WPM पर उसकी अवधि में समा सकने वाले शब्दों से नापा जाता है — 140–150 की सीमा का बीच।')}</p></div>
+    </div>
+    <div class="pacing-list">
+      ${p.rows.map(r=>`<div class="pacing-row ${r.status}">
+        <span class="pacing-idx">${r.idx+1}</span>
+        <span class="pacing-name">${esc(r.scene.title||'Scene')}</span>
+        <div class="pacing-track">
+          <i class="pacing-cap" style="width:${(r.cap/maxCap*100).toFixed(1)}%"></i>
+          <i class="pacing-used ${r.status}" style="width:${(Math.min(r.total,maxCap)/maxCap*100).toFixed(1)}%"></i>
+        </div>
+        <span class="pacing-val">${r.total}<small>/${Math.round(r.cap)}</small></span>
+        <span class="tag ${tagCls[r.status]}">${T(labels[r.status][0], labels[r.status][1])}</span>
+      </div>`).join('')}
+    </div>
+    <div class="stat-row">
+      <div class="stat ${p.coverage>=90?'ok':(p.coverage<60?'warn':'')}"><small>${T('Narration placed','नरेशन लगा')}</small><b>${p.coverage}%</b><span>${p.placed} / ${p.script} ${T('words','शब्द')}</span></div>
+      <div class="stat"><small>${T('Screen time','स्क्रीन टाइम')}</small><b>${mmss(p.totalDur)}</b><span>${T('target','लक्ष्य')} ${mmss(p.target)}</span></div>
+      <div class="stat ${Math.abs(p.totalDur-p.target)<=Math.max(0.3,p.target*0.08)?'ok':'warn'}"><small>${T('Timing drift','समय अंतर')}</small><b>${(p.totalDur-p.target>=0?'+':'')+(p.totalDur-p.target).toFixed(1)} min</b><span>${T('vs target','लक्ष्य से')}</span></div>
+    </div>
+    <div class="note ${p.coverage<60?'warn':''}">${p.coverage>=90
+      ? T('Every scene carries its share of the approved narration.','हर दृश्य स्वीकृत नरेशन का अपना हिस्सा रखता है।')
+      : T('Some of the master narration is not placed in any scene yet — the screenplay is drifting from the approved script.','मास्टर नरेशन का कुछ हिस्सा अभी किसी दृश्य में नहीं है — पटकथा स्वीकृत स्क्रिप्ट से भटक रही है।')}</div>
+  </section>`;
+}
+
+/* ---------------- Auto shot list ---------------- */
+function autoShots(perScene){
+  const scenes = state.phase4.scenes;
+  if(!scenes.length) return 0;
+  const envs = state.phase5.environments;
+  const chars = state.phase5.characters;
+  const plans = { 1:['Establishing Wide'], 2:['Establishing Wide','Close-Up Detail'], 3:['Establishing Wide','Medium Narrative','Dynamic Cinematic Shot'] };
+  const plan = plans[perScene] || plans[1];
+  let created = 0;
+  scenes.forEach((sc, si)=>{
+    if(state.phase6.shots.some(x => x.sceneId === sc.id)) return;
+    const env = envs[0] || null;
+    const text = `${sc.details||''} ${sc.narration||''} ${sc.dialogue||''}`.toLowerCase();
+    const cs = chars.filter(c => c.name && text.includes(c.name.toLowerCase())).map(c=>c.id);
+    const first = String(sc.details || sc.narration || '').split(/(?<=[.।!?])\s/)[0] || '';
+    plan.forEach(st=>{
+      const sp = SHOT_SPECS[st] || SHOT_SPECS['Establishing Wide'];
+      state.phase6.shots.push({
+        id: uid('sh'), sceneId: sc.id,
+        title: `${sc.title || ('Scene ' + (si+1))} — ${st}`,
+        chars: cs, env: env ? env.id : '',
+        action: first,
+        shotType: st, cameraPos:'', angle:'eye level', lens: sp.lens,
+        composition: sp.comp, fg:'', bg:'', depth: sp.depth,
+        light: env ? env.lighting : '', color: env ? env.palette : '',
+        params:'--ar 16:9 --v 6.0', image:''
+      });
+      created++;
+    });
+  });
+  return created;
+}
+
+/* ---------------- AI image generation ---------------- */
+function findImageTarget(kind, id){
+  if(kind === 'char') return state.phase5.characters.find(c=>c.id===id);
+  if(kind === 'env')  return state.phase5.environments.find(e=>e.id===id);
+  if(kind === 'shot') return state.phase6.shots.find(s=>s.id===id);
+  return null;
+}
+function loadImage(url, timeout=90000){
+  return new Promise((res, rej)=>{
+    const img = new Image();
+    const to = setTimeout(()=>{ img.src=''; rej(new Error('timeout')); }, timeout);
+    img.onload = ()=>{ clearTimeout(to); res(img); };
+    img.onerror = ()=>{ clearTimeout(to); rej(new Error('image failed to load')); };
+    img.referrerPolicy = 'no-referrer';
+    img.src = url;
+  });
+}
+function blobToDataURL(blob){
+  return new Promise((res, rej)=>{
+    const fr = new FileReader();
+    fr.onload = ()=>res(fr.result);
+    fr.onerror = ()=>rej(new Error('read failed'));
+    fr.readAsDataURL(blob);
+  });
+}
+async function generateImage(prompt){
+  const cfg = aiCfg;
+  const text = String(prompt || '').slice(0, 1800);
+  if(!text.trim()) throw new Error('empty prompt');
+  if(cfg.provider === 'openai'){
+    if(!cfg.endpoint) throw new Error('no endpoint configured');
+    const r = await fetch(cfg.endpoint.replace(/\/+$/,'') + '/images/generations', {
+      method:'POST',
+      headers: Object.assign({ 'Content-Type':'application/json' }, cfg.key ? { Authorization:'Bearer ' + cfg.key } : {}),
+      body: JSON.stringify({ model: cfg.model || 'gpt-image-1', prompt: text, n: 1, size: '1536x864' })
+    });
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    const item = j && j.data && j.data[0];
+    if(!item) throw new Error('no image in response');
+    if(item.b64_json) return 'data:image/png;base64,' + item.b64_json;
+    if(item.url) return item.url;
+    throw new Error('unsupported response');
+  }
+  /* Pollinations — free, keyless */
+  const seed = Math.floor(Math.random() * 1e6);
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(text)}?width=1280&height=720&model=${encodeURIComponent(cfg.model || 'flux')}&nologo=true&seed=${seed}`;
+  await loadImage(url, 90000);
+  try{
+    const r = await fetch(url, { mode:'cors' });
+    if(r.ok) return await blobToDataURL(await r.blob());
+  }catch{}
+  return url;
+}
+async function generateInto(kind, id, promptKey){
+  const prompt = promptFor(promptKey);
+  if(!prompt || !prompt.trim()) return toast(T('Fill the fields first — the prompt builds itself from them','पहले ख Asked भरें — प्रॉम्प्ट उन्हीं से बनेगा'), 'bad');
+  const key = kind + ':' + id;
+  if(ui.generating[key]) return;
+  ui.generating[key] = true;
+  render();
+  try{
+    const img = await generateImage(prompt);
+    const target = findImageTarget(kind, id);
+    if(target){ target.image = img; saveNow(); }
+    toast(T('Image generated','इमेज बन गई'), 'ok');
+  }catch(err){
+    toast(T('Generation failed — ','जनरेशन विफल — ') + (err && err.message ? err.message : 'error'), 'bad');
+  }finally{
+    ui.generating[key] = false;
+    render();
+  }
+}
+
+/* ---------------- SRT / CSV exports ---------------- */
+function srtTime(sec){
+  const ms = Math.max(0, Math.round(sec * 1000));
+  const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), s2 = Math.floor(ms % 60000 / 1000), r = ms % 1000;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s2).padStart(2,'0')},${String(r).padStart(3,'0')}`;
+}
+function chunkWords(text, size){
+  const parts = String(text || '').split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const out = [];
+  parts.forEach(p=>{
+    const w = p.split(/\s+/);
+    for(let i=0;i<w.length;i+=size) out.push(w.slice(i, i+size).join(' '));
+  });
+  return out;
+}
+function buildSRT(){
+  let t = 0, idx = 1;
+  const out = [];
+  state.phase4.scenes.forEach(sc=>{
+    const dur = Math.max(0.05, num(sc.duration, 0.5)) * 60;
+    const text = [sc.narration, sc.dialogue].filter(Boolean).join('\n');
+    const chunks = chunkWords(text, 14);
+    if(!chunks.length){ t += dur; return; }
+    const per = dur / chunks.length;
+    chunks.forEach(c=>{
+      out.push(`${idx++}\n${srtTime(t)} --> ${srtTime(t + per)}\n${c}\n`);
+      t += per;
+    });
+  });
+  return out.join('\n');
+}
+function csvCell(v){ return '"' + String(v ?? '').replace(/"/g,'""') + '"'; }
+function buildShotsCSV(){
+  const head = ['Shot','Scene','Scene title','Shot title','Shot type','Lens','Angle','Characters','Environment','Action','Composition','Lighting','Image prompt'];
+  const rows = state.phase6.shots.map((s, i)=>{
+    const sc = state.phase4.scenes.find(x=>x.id===s.sceneId);
+    const si = state.phase4.scenes.indexOf(sc);
+    const chars = (s.chars||[]).map(id=>state.phase5.characters.find(c=>c.id===id)?.name).filter(Boolean).join('; ');
+    const env = state.phase5.environments.find(e=>e.id===s.env)?.name || '';
+    return [i+1, si>=0 ? 'दृश्य '+(si+1) : '', sc?.title || '', s.title||'', s.shotType||'', s.lens||'', s.angle||'', chars, env, s.action||'', s.composition||'', s.light||'', shotPrompt(s)];
+  });
+  return [head, ...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');
 }
 
 /* ============================================================
@@ -725,6 +1069,8 @@ function viewPhase4(){
     <div class="wordbar-labels"><span>0:00</span><span id="liveSceneMid"></span><span id="liveSceneMax"></span></div>
   </section>
 
+  ${pacingCard()}
+
   <section class="card">
     <div class="card-head"><div class="num-badge">🎬</div>
       <div><h3 class="card-title">${ttl('Scene cards','दृश्य कार्ड')}</h3>
@@ -777,12 +1123,16 @@ function viewPhase4(){
 /* ============================================================
    VIEW — Phase 5: Character & Environment Design
    ============================================================ */
-function imgSlot(kind, id, label, cur){
-  return `<div class="img-slot" data-act="img-pick" data-img-kind="${kind}" data-img-id="${id}">
-    <div class="thumb">${cur ? `<img src="${cur}" alt="" />` : '🖼️'}</div>
+function imgSlot(kind, id, label, cur, promptKey){
+  const busy = !!(ui.generating && ui.generating[kind + ':' + id]);
+  return `<div class="img-slot ${busy?'busy':''}" data-act="img-pick" data-img-kind="${kind}" data-img-id="${id}">
+    <div class="thumb">${cur ? `<img src="${cur}" alt="" />` : (busy ? '<span class="spin">◌</span>' : '🖼️')}</div>
     <div class="meta grow"><b>${esc(label)}</b>
-      <small>${cur ? T('Click to replace','बदलने के लिए क्लिक करें') : T('Upload the generated reference image — click to choose a file','जनरेट किया हुआ रेफरेंस इमेज अपलोड करें — फ़ाइल चुनने के लिए क्लिक करें')}</small></div>
-    ${cur ? `<button class="btn ghost sm" data-act="img-clear" data-img-kind="${kind}" data-img-id="${id}">✕</button>` : ''}
+      <small>${busy ? T('Generating…','जनरेट हो रहा है…') : (cur ? T('Click to replace','बदलने के लिए क्लिक करें') : T('Upload a generated image — click to choose a file','जनरेट की गई इमेज अपलोड करें — फ़ाइल चुनने के लिए क्लिक करें'))}</small></div>
+    <div class="img-actions">
+      <button class="btn sm" data-act="gen-img" data-img-kind="${kind}" data-img-id="${id}" data-prompt-key="${promptKey||''}" ${busy?'disabled':''}>✨ ${T('Generate','जनरेट')}</button>
+      ${cur ? `<button class="btn ghost sm" data-act="img-clear" data-img-kind="${kind}" data-img-id="${id}">✕</button>` : ''}
+    </div>
   </div>`;
 }
 
@@ -843,7 +1193,7 @@ function viewPhase5(){
             <div class="prompt-head">Character image prompt <span class="spacer"></span><button class="copy-btn" data-act="copy-prompt" data-prompt="char:${c.id}">Copy</button></div>
             <div class="prompt-text" data-prompt-out="char:${c.id}"></div>
           </div>
-          <div class="mt">${imgSlot('char', c.id, T('Character reference image','चरित्र रेफरेंस इमेज'), c.image)}</div>
+          <div class="mt">${imgSlot('char', c.id, T('Character reference image','चरित्र रेफरेंस इमेज'), c.image, 'char:'+c.id)}</div>
         </div>
       </div>`).join('') : `<div class="empty"><span class="big">🧑‍🎨</span>${T('No characters yet. Create the first one — every later image will inherit its face, costume and accessories.','अभी कोई चरित्र नहीं। पहला बनाइए — हर बाद की इमेज उसी का चेहरा, पहनावा और सहायक सामग्री लेगी।')}</div>`;
   }
@@ -884,7 +1234,7 @@ function viewPhase5(){
                 <div class="prompt-text" data-prompt-out="env:${e.id}:${st}"></div>
               </div>`).join('')}
           </div>
-          <div class="mt">${imgSlot('env', e.id, T('Environment reference image','परिवेश रेफरेंस इमेज'), e.image)}</div>
+          <div class="mt">${imgSlot('env', e.id, T('Environment reference image','परिवेश रेफरेंस इमेज'), e.image, 'env:'+e.id+':Establishing Wide')}</div>
         </div>
       </div>`).join('') : `<div class="empty"><span class="big">🏛️</span>${T('No environments yet. Add the main locations — each one gets four production-ready prompts.','अभी कोई परिवेश नहीं। मुख्य स्थान जोड़िए — हर एक के चार प्रोडक्शन-रेडी प्रॉम्प्ट्स बनेंगे।')}</div>`;
   }
@@ -1026,11 +1376,20 @@ function viewPhase6(){
             <div class="prompt-head">Scene image prompt <span class="spacer"></span><button class="copy-btn" data-act="copy-prompt" data-prompt="shot:${s.id}">Copy</button></div>
             <div class="prompt-text" data-prompt-out="shot:${s.id}"></div>
           </div>
-          <div class="mt">${imgSlot('shot', s.id, T('Generated scene image','जनरेट किया गया दृश्य इमेज'), s.image)}</div>
+          <div class="mt">${imgSlot('shot', s.id, T('Generated scene image','जनरेट किया गया दृश्य इमेज'), s.image, 'shot:'+s.id)}</div>
         </div>
       </div>`;
     }).join('') : `<div class="empty"><span class="big">🖼️</span>${T('No shots yet. Add the first shot — it will pull its characters and environment from the approved designs.','अभी कोई शॉट नहीं। पहला शॉट जोड़िए — यह स्वीकृत डिज़ाइन से चरित्र और परिवेश लेगा।')}</div>`}
-    <button class="btn primary sm mt" data-act="add-shot">＋ ${T('Add shot','शॉट जोड़ें')}</button>
+    <div class="btn-row mt">
+      <button class="btn primary sm" data-act="add-shot">＋ ${T('Add shot','शॉट जोड़ें')}</button>
+      <span class="dim small">${T('or build them all at once from the screenplay:','या पटकथा से एक साथ बनाइए:')}</span>
+      <select id="autoShotCount" class="auto-select">
+        <option value="1">1 ${T('shot per scene','शॉट प्रति दृश्य')}</option>
+        <option value="2">2 ${T('shots per scene','शॉट प्रति दृश्य')}</option>
+        <option value="3">3 ${T('shots per scene','शॉट प्रति दृश्य')}</option>
+      </select>
+      <button class="btn sm" data-act="auto-shots">⚡ ${T('Generate shot list','शॉट लिस्ट बनाएँ')}</button>
+    </div>
   </section>
 
   ${gateHTML(6)}`;
@@ -1160,6 +1519,8 @@ function viewFinal(){
     </div>
     <div class="btn-row">
       <button class="btn primary" data-act="export-md">⬇️ ${T('Download production bible (.md)','प्रोडक्शन बाइबल डाउनलोड (.md)')}</button>
+      <button class="btn" data-act="export-srt">💬 ${T('Subtitles (.srt)','सबटाइटल (.srt)')}</button>
+      <button class="btn" data-act="export-csv">📊 ${T('Shot list (.csv)','शॉट लिस्ट (.csv)')}</button>
       <button class="btn" data-act="export-json">${T('Project JSON','प्रोजेक्ट JSON')}</button>
       <button class="btn" data-act="print">🖨️ ${T('Print / Save as PDF','प्रिंट / PDF सेव')}</button>
       <button class="btn" data-act="copy-all-prompts">📋 ${T('Copy all prompts','सभी प्रॉम्प्ट्स कॉपी')}</button>
@@ -1373,6 +1734,7 @@ function onBind(el){
   }
   const n = phaseOf(path);
   if(n >= 2 && state.approvals[n]) markStale(n);
+  scheduleHistory();
   saveSoon();
   updateLive();
 }
@@ -1564,18 +1926,39 @@ document.addEventListener('click', e=>{
     case 'export-md': download(slug(state.intake.title) + '-production-bible.md', buildMarkdown(), 'text/markdown'); toast(T('Production bible downloaded','प्रोडक्शन बाइबल डाउनलोड हो गई'), 'ok'); break;
     case 'print': closeMenu(); setTimeout(()=>window.print(), 120); break;
     case 'new-project': {
-      if(!confirm(T('Start a new film? The current project will be replaced (export it first if you want to keep it).','नई फिल्म शुरू करें? मौजूदा प्रोजेक्ट बदल जाएगा (पहले एक्सपोर्ट कर लें)।'))) break;
-      const keepLang = state.lang, keepTheme = state.theme, keepOverride = state.override;
-      state = defaultState(); state.lang = keepLang; state.theme = keepTheme; state.override = keepOverride;
-      ui.collapsed.clear(); saveNow(); closeMenu(); go('intake'); render();
+      saveNow();
+      createProject('Untitled film', defaultState());
+      toast(T('New film created','नई फिल्म बन गई'), 'ok');
       break;
     }
     case 'load-demo': {
-      if(!confirm(T('Load the demo film? This replaces the current project.','डेमो फिल्म लोड करें? मौजूदा प्रोजेक्ट बदल जाएगा।'))) break;
-      const keepLang = state.lang, keepTheme = state.theme, keepOverride = state.override;
-      state = demoState(); state.lang = keepLang; state.theme = keepTheme; state.override = keepOverride;
-      saveNow(); closeMenu(); go('intake'); render();
+      saveNow();
+      createProject('The Last Lamp (demo)', demoState());
       toast(T('Demo film loaded — explore all 7 phases','डेमो फिल्म लोड — सभी 7 चरण देखें'), 'ok');
+      break;
+    }
+    case 'switch-project': switchProject(t.dataset.id); break;
+    case 'dup-project': duplicateActive(); break;
+    case 'rename-project': renameActive(); break;
+    case 'del-project': deleteActive(); break;
+
+    case 'gen-img': generateInto(t.dataset.imgKind, t.dataset.imgId, t.dataset.promptKey); break;
+    case 'auto-shots': {
+      const sel = $('#autoShotCount');
+      const n = autoShots(num(sel ? sel.value : 1, 1));
+      if(n){ saveNow(); render(); toast(T(`${n} shots generated from the screenplay`,`पटकथा से ${n} शॉट बने`), 'ok'); }
+      else toast(T('Every scene already has shots — add a scene first','हर दृश्य में शॉट हैं — पहले नया दृश्य जोड़ें'), '');
+      break;
+    }
+    case 'export-srt': {
+      const srt = buildSRT();
+      if(!srt.trim()) toast(T('Add scenes with narration or dialogue first','पहले नरेशन या संवाद वाले दृश्य जोड़ें'), 'bad');
+      else { download(slug(state.intake.title) + '.srt', srt, 'text/plain'); toast(T('Subtitles downloaded','सबटाइटल डाउनलोड हो गईं'), 'ok'); }
+      break;
+    }
+    case 'export-csv': {
+      if(!state.phase6.shots.length) toast(T('Add at least one shot first','पहले कम से कम एक शॉट जोड़िए'), 'bad');
+      else { download(slug(state.intake.title) + '-shotlist.csv', '\ufeff' + buildShotsCSV(), 'text/csv'); toast(T('Shot list downloaded','शॉट लिस्ट डाउनलोड हो गई'), 'ok'); }
       break;
     }
 
@@ -1594,6 +1977,7 @@ document.addEventListener('click', e=>{
       break;
     }
   }
+  if(dirty){ dirty = false; commitHistory(); }
 });
 
 /* checkbox map handler (change event) */
@@ -1646,7 +2030,14 @@ $('#overrideChk')?.addEventListener('change', e=>{ state.override = e.target.che
 $('#brand')?.addEventListener('click', e=>{ e.preventDefault(); go('intake'); });
 document.addEventListener('keydown', e=>{
   if(e.key === 'Escape'){ closeMenu(); closeRail(); }
-  if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's'){ e.preventDefault(); saveNow(); toast(T('Saved','सेव हो गया'), 'ok'); }
+  const mod = e.metaKey || e.ctrlKey;
+  if(mod && e.key.toLowerCase() === 's'){ e.preventDefault(); saveNow(); toast(T('Saved','सेव हो गया'), 'ok'); }
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+  if(mod && e.key.toLowerCase() === 'z'){
+    if(typing && !e.shiftKey) return;           // let the browser undo typing inside a field
+    e.preventDefault(); e.shiftKey ? redo() : undo();
+  }
+  if(mod && e.key.toLowerCase() === 'y'){ e.preventDefault(); redo(); }
 });
 
 /* ---------------- Export ---------------- */
@@ -1761,10 +2152,29 @@ function validatePhase(n){
 }
 
 /* ---------------- Boot ---------------- */
+function bindAIInputs(){
+  const prov = $('#aiProvider'), ep = $('#aiEndpoint'), key = $('#aiKey'), mod = $('#aiModel');
+  if(!prov) return;
+  prov.value = aiCfg.provider || 'pollinations';
+  if(ep) ep.value = aiCfg.endpoint || '';
+  if(key) key.value = aiCfg.key || '';
+  if(mod) mod.value = aiCfg.model || '';
+  const upd = ()=>{ saveAI(); };
+  prov.addEventListener('change', ()=>{ aiCfg.provider = prov.value; upd(); });
+  if(ep) ep.addEventListener('input', ()=>{ aiCfg.endpoint = ep.value.trim(); upd(); });
+  if(key) key.addEventListener('input', ()=>{ aiCfg.key = key.value.trim(); upd(); });
+  if(mod) mod.addEventListener('input', ()=>{ aiCfg.model = mod.value.trim(); upd(); });
+}
 function boot(){
   document.documentElement.dataset.theme = state.theme === 'light' ? 'light' : 'dark';
   const h = (location.hash || '').replace(/^#\/?/, '');
   ui.view = VIEWS.includes(h) ? h : 'intake';
+  history.last = snapshot();
+  updateHistoryButtons();
+  bindAIInputs();
+  renderProjects();
+  $('#btnUndo')?.addEventListener('click', undo);
+  $('#btnRedo')?.addEventListener('click', redo);
   render();
 }
 window.addEventListener('hashchange', ()=>{
